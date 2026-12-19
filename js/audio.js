@@ -11,7 +11,7 @@ const CUES = {
   rev: { file: "rev", vol: -1100, single: true },
   moving: { file: "moving", vol: -2100, single: true },
   tank: { file: "tank", vol: -1650, single: true }, // idle loop, see setEngine
-  rain: { file: "rain", vol: -1040, single: true },
+  rain: { file: "rain", vol: -1700, single: true },
   kinetic: { file: "v_kinetic", vol: 220 },
   life: { file: "v_life", vol: 240 },
   power: { file: "v_power", vol: 460 },
