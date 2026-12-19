@@ -2,7 +2,7 @@
 // particles, shockwave rings, floating text, the dusk lighting pass, rain and the vignette.
 // All coordinates are world units; render.js sets the transform.
 import { FONT, clamp, clamp01 } from "./config.js";
-import { img } from "./assets.js";
+import { img, tinted } from "./assets.js";
 import { view } from "./view.js";
 import { FX } from "./fx.js";
 import { G } from "./game.js";
@@ -41,6 +41,32 @@ export function drawDecals() {
     ctx.drawImage(s, -d.r, -d.r * 0.7, d.r * 2, d.r * 1.4);
     ctx.rotate(-d.rot);
     ctx.translate(-d.x, -d.y);
+  }
+  ctx.restore();
+}
+
+// Tread marks and corpses on the ground; both fade out. Corpses are the enemy sprite, flattened and darkened.
+export function drawGroundFx() {
+  ctx.save();
+  ctx.fillStyle = "#000";
+  for (const t of FX.tracks) {
+    ctx.globalAlpha = 0.22 * (1 - t.age / t.life);
+    ctx.translate(t.x, t.y);
+    ctx.rotate(t.angle);
+    ctx.fillRect(-3, -7, 6, 14);
+    ctx.rotate(-t.angle);
+    ctx.translate(-t.x, -t.y);
+  }
+  for (const c of FX.corpses) {
+    const im = tinted(img[c.tex], 0.35, 0.3, 0.3);
+    const k = clamp01(c.age / 8); // drops flat over the first few frames
+    ctx.save();
+    ctx.globalAlpha = 0.85 * clamp01((c.life - c.age) / 50);
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.angle + 1.2);
+    ctx.scale(c.scale * (1 + 0.15 * k), c.scale * (1 - 0.45 * k));
+    ctx.drawImage(im, -im.width / 2, -im.height / 2);
+    ctx.restore();
   }
   ctx.restore();
 }

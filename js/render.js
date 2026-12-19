@@ -140,23 +140,140 @@ function drawMenu() {
 function drawOver() {
   drawGrowingCreature(img.turkey);
   centred(img.t_gameover, W / 2, 150, 2);
-  ctx.drawImage(img.t_kills, W * 0.42, 230);
-  text(String(G.player.score), W * 0.4, H - 340, G.player.css, { font: BIG_FONT });
-  ctx.drawImage(img.t_levelstat, W * 0.4, 450);
-  drawNumber(G.currentlevel + 1, W * 0.46, W * 0.49, H * 0.83, 1);
-  text(G.newBest ? "NEW BEST SCORE!" : `Best: ${G.best.score}  (level ${G.best.level})`, W / 2, 30, G.newBest ? "#ffe060" : "#ffe0a0", { align: "center", font: `32px ${FONT}` });
+  const stats = [["ZOMBIES SQUASHED", G.kills], ["LEVEL REACHED", G.currentlevel + 1], ["SCORE", G.player.score]];
+  roundRect(W / 2 - 400, 270, 800, 190, 18, "rgba(0,0,0,0.6)", "rgba(255,190,90,0.7)");
+  stats.forEach(([label, v], i) => {
+    const cx = W / 2 - 260 + i * 260;
+    text(String(v), cx, 306, i === 2 ? G.player.css : "#ffd040", { font: `bold 78px ${FONT}`, align: "center", stroke: "rgba(40,20,0,0.8)" });
+    text(label, cx, 410, "#dfe8ff", { font: `20px ${FONT}`, align: "center", shadow: false });
+  });
+  text(G.newBest ? "NEW BEST SCORE!" : `Best: ${G.best.score}  (level ${G.best.level})`, W / 2, 484, G.newBest ? "#ffe060" : "#ffe0a0", { align: "center", font: `bold 34px ${FONT}` });
   const how = isTouchUI() ? "Tap anywhere" : "Press ENTER or ESC";
   text(`${how} to return to the menu`, W / 2, view.b - 50, "white", { align: "center", font: `24px ${FONT}` });
 }
 
 // ---------------------------------------------------------------- the field
 function drawEnemy(e) {
-  const t = img[e.tex];
-  sprite(t, e.pos.x, e.pos.y, e.angle, half(t.width), half(t.height), e.scale, clamp01(e.age / 60), e.angle < Math.PI);
-  if (!e.boss) return;
-  const w = 100, x = e.pos.x - w / 2, y = e.pos.y - 90;
-  roundRect(x - 3, y - 3, w + 6, 14, 6, "rgba(0,0,0,0.75)");
-  roundRect(x, y, Math.max(0, (w * e.lives) / e.maxLives), 8, 4, "#e03030");
+  // Waddle: sway side to side and bob; chicks hop faster and higher. Boss darkens as it takes damage.
+  const quick = e.tex === "chick";
+  const w = Math.sin(e.age * (quick ? 0.5 : 0.26) + e.phase);
+  const bob = 1 + (quick ? 0.1 : e.boss ? 0.02 : 0.045) * w;
+  let t = img[e.tex];
+  if (e.boss) {
+    const r = e.lives / e.maxLives;
+    if (r < 0.34) t = tinted(t, 1, 0.5, 0.45);
+    else if (r < 0.67) t = tinted(t, 1, 0.75, 0.7);
+  }
+  const a = e.angle + w * (quick ? 0.06 : 0.1);
+  const alpha = clamp01(e.age / 60);
+  sprite(t, e.pos.x, e.pos.y, a, half(t.width), half(t.height), e.scale * bob, alpha, e.angle < Math.PI);
+  if (e.flash > 0) { // brief white flash when a shell hits without killing
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    sprite(t, e.pos.x, e.pos.y, a, half(t.width), half(t.height), e.scale * bob, alpha * e.flash / 8, e.angle < Math.PI);
+    ctx.restore();
+  }
+}
+
+// Wide health bar across the top while a boss is alive.
+function drawBossBar() {
+  const b = G.egen.enemies.find((e) => e && e.alive && e.boss);
+  if (!b || G.bossAlert > G.now) return; // the title card takes over while it arrives
+  const bw = 560, x = W / 2 - bw / 2, y = view.t + 168;
+  text("TURKEY BOSS", W / 2, y - 30, "#ff8060", { font: `bold 22px ${FONT}`, align: "center", stroke: "rgba(0,0,0,0.7)" });
+  roundRect(x - 4, y - 4, bw + 8, 28, 12, "rgba(0,0,0,0.7)", "rgba(255,255,255,0.5)");
+  const f = clamp01(b.lives / b.maxLives);
+  roundRect(x, y, Math.max(8, bw * f), 20, 8, f > 0.34 ? "#e03030" : "#ff9030");
+}
+
+// Black bars and a title card while the boss arrives.
+function drawBossIntro() {
+  const left = G.bossAlert - G.now;
+  if (left <= 0) return;
+  const k = clamp01((3000 - left) / 300) * clamp01(left / 400);
+  const bar = 70 * k;
+  ctx.fillStyle = "#000";
+  ctx.fillRect(view.x0, view.y0, view.w, bar);
+  ctx.fillRect(view.x0, view.y1 - bar, view.w, bar);
+  text("TURKEY BOSS", W / 2, H - 70 - bar * 0.4, "#ff6040", { font: `bold 40px ${FONT}`, align: "center", alpha: k, stroke: "rgba(0,0,0,0.8)" });
+}
+
+// Hutches show how hurt they are: darker, cracked, and burning on the last life.
+function drawHutch(h, op, hut, hutHit) {
+  const j = h.hit * 0.5;
+  const x = h.pos.x + (Math.random() - 0.5) * j, y = h.pos.y + (Math.random() - 0.5) * j;
+  const tone = [null, [0.3, 0.25, 0.22], [0.38, 0.34, 0.3], [0.45, 0.42, 0.4]][h.lives];
+  const base = h.hit > 0 ? hutHit : tone ? tinted(img.hut, ...tone) : hut;
+  centred(base, x, y, h.scale, op, h.angle);
+  if (h.lives <= 3) { // cracks
+    ctx.save();
+    ctx.globalAlpha = op * 0.7;
+    ctx.strokeStyle = "#140c08";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - 30, y - 18); ctx.lineTo(x - 16, y - 4); ctx.lineTo(x - 24, y + 10);
+    if (h.lives <= 2) { ctx.moveTo(x + 22, y - 26); ctx.lineTo(x + 8, y - 8); ctx.lineTo(x + 18, y + 6); ctx.lineTo(x + 6, y + 22); }
+    if (h.lives <= 1) { ctx.moveTo(x - 4, y + 28); ctx.lineTo(x + 2, y + 10); ctx.lineTo(x - 12, y - 6); }
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (h.lives === 1) { // flames and a pulsing warning ring
+    const f = 0.6 + 0.4 * Math.sin(G.now / 70 + h.pos.x);
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = f * op;
+    ctx.drawImage(rfx.glowSprite("255,140,40"), x + 6 - 50, y - 26 - 50, 100, 100);
+    ctx.globalAlpha = 0.5 * f * op;
+    ctx.drawImage(rfx.glowSprite("255,230,120"), x + 6 - 24, y - 30 - 24, 48, 48);
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = (0.35 + 0.35 * Math.sin(G.now / 160)) * op;
+    ctx.strokeStyle = "#ff3030";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, 92, 80, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// Kills in quick succession build a combo (display only; scoring is unchanged).
+function drawCombo() {
+  const left = 1600 - (G.now - G.comboAt);
+  if (G.combo < 2 || left <= 0) return;
+  const pop = 1 + 0.25 * clamp01((left - 1450) / 150);
+  text(`${G.combo} KILL COMBO!`, view.l + 24, view.t + 176, "#ffd040", { font: `bold ${Math.round(30 * pop)}px ${FONT}`, alpha: clamp01(left / 400), stroke: "rgba(60,20,0,0.8)" });
+}
+
+// Banner after the last enemy of a level is gone.
+function drawLevelClear() {
+  const age = G.now - G.clearAt;
+  if (age < 0 || age > 2600) return;
+  const slide = 1 - Math.pow(1 - clamp01(age / 350), 3);
+  const a = clamp01((2600 - age) / 500);
+  const y = H * 0.36;
+  ctx.fillStyle = `rgba(0,0,0,${0.5 * a})`;
+  ctx.fillRect(view.x0, y - 14, view.w, 96 * slide);
+  text("LEVEL COMPLETE!", W / 2 - (1 - slide) * 400, y, "#ffd040", { font: `bold 72px ${FONT}`, align: "center", alpha: a, stroke: "rgba(60,30,0,0.9)" });
+}
+
+// Animated treads: dark cross-links slide along both tracks as the tank drives.
+function drawTreads(p, op) {
+  const span = 154, step = 14;
+  ctx.save();
+  ctx.globalAlpha = op * 0.55;
+  ctx.translate(p.pos.x, p.pos.y);
+  ctx.rotate(p.angle);
+  ctx.scale(p.scale, p.scale);
+  ctx.strokeStyle = "#1c1c1c";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  const off = (p.tread / p.scale) % step;
+  for (let y = -span / 2 + off; y < span / 2; y += step) {
+    for (const x of [-32, 32]) { ctx.moveTo(x - 9, y); ctx.lineTo(x + 9, y); }
+  }
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawField() {
@@ -180,6 +297,7 @@ function drawField() {
   }
   ctx.restore();
   rfx.drawDecals();
+  rfx.drawGroundFx();
   drawBlood();
   rfx.drawShadows();
 
@@ -200,16 +318,13 @@ function drawField() {
   // tank: the turret kicks back after firing
   const tint = p.colour.map((v) => v / 255);
   centred(tinted(img.base, ...tint), p.pos.x, p.pos.y, p.scale, op, p.angle);
+  drawTreads(p, op);
   centred(tinted(img.turret, ...tint), p.pos.x - Math.sin(p.turretAngle) * p.recoil, p.pos.y + Math.cos(p.turretAngle) * p.recoil, p.scale, op, p.turretAngle);
 
   // hutches shake and flash red when hit
   const hut = tinted(img.hut, 0.5, 0.5, 0.5);
   const hutHit = tinted(img.hut, 1, 0.45, 0.45);
-  for (const h of G.hutches) {
-    if (!h.alive) continue;
-    const j = h.hit * 0.5;
-    centred(h.hit > 0 ? hutHit : hut, h.pos.x + (Math.random() - 0.5) * j, h.pos.y + (Math.random() - 0.5) * j, h.scale, op, h.angle);
-  }
+  for (const h of G.hutches) if (h.alive) drawHutch(h, op, hut, hutHit);
 
   // eggs leave a short fading trail
   for (const s of p.projectiles) {
@@ -411,7 +526,11 @@ export function render(splash) {
     rfx.drawLightning();
     drawHud();
     drawLevelBar();
+    drawBossBar();
+    drawCombo();
     drawOverlay();
+    drawLevelClear();
+    drawBossIntro();
     if (isTouchUI() && !G.paused) {
       drawStick(touch.move, { x: view.l + 170, y: view.b - 150, label: "DRIVE" });
       drawStick(touch.aim, { x: view.r - 170, y: view.b - 150, label: "AIM & FIRE" });

@@ -66,3 +66,18 @@ test("enemies spawn just outside the visible area, wherever it is", () => {
   }
   computeView(1280, 720, 1);
 });
+
+test("tread marks and corpses fade out and are capped", async () => {
+  const { track, corpse, confettiFx } = await import("../../js/fx.js");
+  resetFx();
+  track(10, 10, 0);
+  corpse({ pos: { x: 5, y: 5 }, angle: 1, tex: "chick", scale: 0.3, boss: false });
+  assert.equal(FX.tracks.length, 1);
+  assert.equal(FX.corpses.length, 1);
+  for (let i = 0; i < 270; i++) updateFx();
+  assert.equal(FX.tracks.length + FX.corpses.length, 0);
+  for (let i = 0; i < 500; i++) track(0, 0, 0);
+  assert.ok(FX.tracks.length <= 140);
+  confettiFx(1280, 720);
+  assert.ok(FX.sparks.length > 50);
+});

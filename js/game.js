@@ -17,6 +17,10 @@ import { FRAMES, eventsAt, TARGET, MUZZLE, AIM, TITLE, T, FPS, stampPos } from "
 export const G = {
   now: 0,
   screen: "intro", // "intro" | "menu" | "game" | "over"
+  kills: 0, // total this run, shown on the game over screen
+  combo: 0, // kills in quick succession (display only)
+  comboAt: 0,
+  clearAt: -1e9, // when the last level was cleared (banner)
   introFrame: 0,
   introFlash: 0, // white flash 0..1, decays
   menuFade: 0, // black overlay fading out after the intro
@@ -82,6 +86,7 @@ export function startGame(resume = false) {
   fx.resetFx();
   Object.assign(G, {
     screen: "game", paused: false, displayBorder: false, blood: [], particles: [],
+    kills: 0, combo: 0, comboAt: 0, clearAt: -1e9, menuFade: 1,
     currentpickup: null, currentlevel: saved ? saved.level - 1 : -1, rest: G.now + 2500,
   });
   playMusic("happygame");
@@ -99,6 +104,7 @@ function recordBest() {
 
 export function backToMenu() {
   if (G.screen === "game") recordBest();
+  G.menuFade = 1;
   G.screen = "menu";
   G.endtime = G.now;
   playMusic("happymenu");
@@ -167,9 +173,11 @@ export const CONTINUE_BUTTON = { action: "continue", x: W / 2 - 260, y: 540, w: 
 export const PAUSE_BUTTON = { action: "pause", x: 0, y: 0, w: 60, h: 48 };
 // Top-right buttons follow the visible area (and notch safe area), so call after every resize.
 export function layoutButtons() {
-  MUTE_BUTTON.x = view.r - 68;
-  FULLSCREEN_BUTTON.x = view.r - 204;
-  PAUSE_BUTTON.x = view.r - 136;
+  const w = isTouchUI() ? 72 : 60, h = isTouchUI() ? 58 : 48, gap = w + 8;
+  for (const b of [MUTE_BUTTON, FULLSCREEN_BUTTON, PAUSE_BUTTON]) { b.w = w; b.h = h; }
+  MUTE_BUTTON.x = view.r - gap;
+  PAUSE_BUTTON.x = view.r - gap * 2;
+  FULLSCREEN_BUTTON.x = view.r - gap * 3;
   MUTE_BUTTON.y = FULLSCREEN_BUTTON.y = PAUSE_BUTTON.y = view.t + 8;
 }
 export function buttons() {
@@ -285,6 +293,7 @@ function manageGame() {
   if (G.hutches.every((h) => !h.alive)) {
     recordBest();
     save("progress", null);
+    G.menuFade = 1;
     G.screen = "over";
     G.endtime = G.now;
     playMusic("happymenu");
@@ -295,6 +304,8 @@ function manageGame() {
     if (G.rest === -1) {
       G.rest = G.now + 5000;
       playCue("levelup");
+      G.clearAt = G.now;
+      fx.confettiFx(W, H);
     } else if (G.rest < G.now) {
       G.rest = -1;
       if (G.currentlevel < G.levels.length - 1) G.currentlevel++;
@@ -325,6 +336,12 @@ function moveAll() {
   p.sight.x = p.pos.x + Math.sin(p.turretAngle) * 250;
   p.sight.y = p.pos.y - Math.cos(p.turretAngle) * 250;
   p.recoil *= 0.8;
+  p.tread += p.speed;
+  if (Math.abs(p.speed) > 0.3 && G.frame % 6 === 0) { // two tread marks per step, either side of the hull
+    const nx = Math.cos(p.angle) * 17, ny = Math.sin(p.angle) * 17;
+    fx.track(p.pos.x - nx, p.pos.y - ny, p.angle);
+    fx.track(p.pos.x + nx, p.pos.y + ny, p.angle);
+  }
   if (p.speed > 0.5 && G.frame % Math.max(2, Math.round(7 - p.speed * 1.5)) === 0) fx.dustFx(p);
   for (const h of G.hutches) {
     if (h.hit > 0) h.hit--;
@@ -333,6 +350,8 @@ function moveAll() {
   for (const e of G.egen.enemies) {
     if (!e || !e.alive) continue;
     e.age++;
+    if (e.flash > 0) e.flash--;
+    if (e.boss && e.lives < e.maxLives / 2 && G.frame % 8 === 0) fx.puff(e.pos.x + (rand() - 0.5) * 40, e.pos.y + (rand() - 0.5) * 40, { r: 10, life: 50, a: 0.3, grow: 0.5, color: "50,45,45" });
     e.pos.x += Math.sin(e.angle) * e.speed;
     e.pos.y -= Math.cos(e.angle) * e.speed;
     const m = mask(img[e.tex]);
@@ -377,8 +396,17 @@ function dropCrate(pos, prob) {
   }
 }
 
+// Bookkeeping shared by every way an enemy can die: stats, combo and a fading corpse.
+function markKill(e) {
+  G.kills++;
+  G.combo = G.now - G.comboAt < 1600 ? G.combo + 1 : 1;
+  G.comboAt = G.now;
+  fx.corpse(e);
+}
+
 function enemyKilled(e, sound, hit, crateChance) {
   playCue(sound);
+  markKill(e);
   fx.killFx(e, hit);
   G.player.points += e.value;
   G.player.score += e.value;
@@ -405,6 +433,7 @@ function shellCollisions() {
         s.passthrough--;
       } else {
         s.alive = false;
+        e.flash = 6;
         fx.hitFx(hit);
       }
       if (s.passthrough <= 0) s.alive = false;
@@ -459,6 +488,7 @@ function crateAction(c) {
       if (e && e.alive && rand() > 0.33) {
         if (e.boss && (e.lives -= 5) > 0) continue; // a bomb only wounds a boss
         e.alive = false;
+        markKill(e);
         addExplosion(e.pos, 5, 20, 500, "exp");
         addBlood(e.pos, "blood", 5000);
         level().killEnemy();
@@ -566,6 +596,7 @@ function updateFog() {
 export function update() {
   G.now += STEP;
   G.frame++;
+  layoutButtons(); // touch mode changes the button sizes
   handleActions();
   if (released("KeyX")) toggleMute();
   if (released("Escape") || padReleased(0, 8)) {

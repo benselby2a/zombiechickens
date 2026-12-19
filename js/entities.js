@@ -113,6 +113,7 @@ export class Player {
     this.points = 0;
     this.weapon = new Weapon();
     this.projectiles = Array.from({ length: 200 }, () => new Projectile(this.weapon));
+    this.tread = 0; // distance driven, animates the treads
     this.recoil = 0; // turret kick-back after firing, decays to 0
     this.upgrades = ["t_kineticupgrade", "t_powerupgrade", "t_tacticsupgrade"].map((t) => new Text(t, 0.6));
     this.sight = { x, y };
@@ -252,6 +253,8 @@ export class EnemyGen {
       speed: (rand() * this.speed + 0.1) * (boss ? 0.7 : 1),
       alive: true,
       age: 0, // updates since spawning; drives the fade-in
+      phase: rand() * 6.28, // offsets the waddle so a flock doesn't move in step
+      flash: 0, // frames of white hit flash left
       tex: type.tex,
       scale: type.scale,
       squashable: type.squash,

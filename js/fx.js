@@ -5,8 +5,8 @@ import { rand, randInt } from "./config.js";
 import { prune } from "./entities.js";
 import { view } from "./view.js";
 
-export const FX = { sparks: [], smoke: [], rings: [], floaters: [], decals: [], lights: [], shake: 0 };
-const CAPS = { sparks: 600, smoke: 160, rings: 30, floaters: 40, decals: 80, lights: 24 };
+export const FX = { sparks: [], smoke: [], rings: [], floaters: [], decals: [], lights: [], tracks: [], corpses: [], shake: 0 };
+const CAPS = { sparks: 600, smoke: 160, rings: 30, floaters: 40, decals: 80, lights: 24, tracks: 140, corpses: 40 };
 
 export function resetFx() {
   for (const k in CAPS) FX[k].length = 0;
@@ -44,6 +44,9 @@ export function puff(x, y, o = {}) {
 export const ring = (x, y, max, color = "255,200,120", life = 30) => add("rings", { x, y, max, color, age: 0, life });
 export const floatText = (x, y, text, color = "#fff2a0", size = 22) => add("floaters", { x, y, text, color, size, age: 0, life: 50 });
 export const scorch = (x, y, r) => add("decals", { x, y, r, rot: rand() * 6.28 });
+// Tread marks left by the tank and fading corpses of killed enemies (drawn on the ground).
+export const track = (x, y, angle) => add("tracks", { x, y, angle, age: 0, life: 260 });
+export const corpse = (e) => add("corpses", { x: e.pos.x, y: e.pos.y, angle: e.angle, tex: e.tex, scale: e.scale, boss: !!e.boss, age: 0, life: e.boss ? 420 : 150 });
 export const light = (x, y, r, color, life = 12, k = 0.9) => add("lights", { x, y, r, color, life, k, age: 0 });
 export const addShake = (m) => { FX.shake = Math.min(24, Math.max(FX.shake, m)); };
 
@@ -64,7 +67,7 @@ export function updateFx() {
     s.r += s.grow;
   }
   prune(FX.smoke, (s) => s.age < s.life);
-  for (const k of ["rings", "floaters", "lights"]) {
+  for (const k of ["rings", "floaters", "lights", "tracks", "corpses"]) {
     for (const p of FX[k]) p.age++;
     prune(FX[k], (p) => p.age < p.life);
   }
@@ -136,6 +139,14 @@ export function hutchDestroyedFx(h) {
   emit("debris", x, y, 26, { colors: DEBRIS, speed: 6, life: 60, size: 6, grav: 0.15 });
   emit("spark", x, y, 18, { colors: FIRE, speed: 5, life: 26, size: 3 });
   for (let i = 0; i < 8; i++) puff(x + (rand() - 0.5) * 60, y + (rand() - 0.5) * 40, { r: 14, life: 100, grow: 0.8, a: 0.5, color: "55,50,50" });
+}
+
+// Level cleared: a burst of coloured confetti from both sides of the field.
+export function confettiFx(w, h) {
+  const colors = ["#ff5050", "#ffd040", "#60d060", "#50a0ff", "#ff80e0"];
+  for (const [x, dir] of [[0, Math.PI / 3], [w, -Math.PI / 3]]) {
+    emit("debris", x, h * 0.85, 60, { colors, speed: 11, life: 120, size: 5, grav: 0.18, drag: 0.97, dir, spread: 0.9 });
+  }
 }
 
 export function hutchSmokeFx(h) {
