@@ -251,21 +251,21 @@ export function drawWeather() {
   else if (w === "embers") drawEmbers();
 }
 
-const LEAF = ["#d8742a", "#b8501c", "#e0a030", "#8a3c14"];
+const LEAF = ["#9a5a2a", "#7a4020", "#a0782c", "#5e2e14"]; // muted so they never read as shells
 function drawLeaves() {
   const t = G.now / 16.67;
   const w = view.w + 80, h = view.h + 60;
   ctx.save();
   drops.forEach((d, i) => {
-    if (i > 45) return;
-    const x = view.x0 - 40 + wrap(d.x * w + Math.sin(t * 0.03 + i) * 40 + t * 0.4, w);
-    const y = view.y0 - 30 + wrap(d.y * h + t * (0.9 + d.v * 0.05), h);
+    if (i > 16) return;
+    const x = view.x0 - 40 + wrap(d.x * w + Math.sin(t * 0.02 + i) * 30 + t * 0.25, w);
+    const y = view.y0 - 30 + wrap(d.y * h + t * (0.5 + d.v * 0.03), h);
     ctx.fillStyle = LEAF[i % LEAF.length];
-    ctx.globalAlpha = 0.8;
+    ctx.globalAlpha = 0.3;
     ctx.translate(x, y);
     ctx.rotate(t * 0.03 + i);
     ctx.beginPath();
-    ctx.ellipse(0, 0, 6, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 4, 2, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.rotate(-(t * 0.03 + i));
     ctx.translate(-x, -y);
@@ -279,11 +279,11 @@ function drawEmbers() {
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   drops.forEach((d, i) => {
-    if (i > 60) return;
-    const x = view.x0 - 40 + wrap(d.x * w + Math.sin(t * 0.04 + i) * 25, w);
-    const y = view.y0 - 30 + wrap(d.y * h - t * (0.5 + d.v * 0.04), h);
-    ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 0.1 + i);
-    ctx.drawImage(glowSprite("255,120,50"), x - 6, y - 6, 12, 12);
+    if (i > 22) return;
+    const x = view.x0 - 40 + wrap(d.x * w + Math.sin(t * 0.03 + i) * 20, w);
+    const y = view.y0 - 30 + wrap(d.y * h - t * (0.3 + d.v * 0.02), h);
+    ctx.globalAlpha = 0.12 + 0.12 * Math.sin(t * 0.06 + i);
+    ctx.drawImage(glowSprite("200,80,40"), x - 4, y - 4, 8, 8);
   });
   ctx.restore();
 }
