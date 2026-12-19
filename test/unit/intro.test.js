@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FRAMES, FPS, T, R, EVENTS, eventsAt, sceneAt, TARGET, AIM, SECONDS } from "../../js/intro.js";
+import { FRAMES, FPS, T, R, EVENTS, eventsAt, sceneAt, TARGET, AIM, SECONDS, PRE } from "../../js/intro.js";
 
-test("the intro lasts 10 seconds", () => {
+test("a story card, then a 10 second scene", () => {
   assert.equal(SECONDS, 10);
-  assert.equal(FRAMES, 600);
+  assert.equal(FRAMES, Math.round(60 * (PRE + 10)));
+  assert.equal(sceneAt(-1).iris, 0);
 });
 
 test("every event fires exactly once, in order", () => {

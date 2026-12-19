@@ -8,7 +8,7 @@ import { G } from "./game.js";
 import { isTouchUI } from "./touch.js";
 import * as rfx from "./render_fx.js";
 import { drawTankEyes } from "./tank_art.js";
-import { sceneAt, CENTER as C, TITLE, T, R, DRIPS, FPS, stampPos } from "./intro.js";
+import { sceneAt, CENTER as C, TITLE, T, R, DRIPS, FPS, PRE, stampPos } from "./intro.js";
 
 let ctx;
 export const initRenderIntro = (canvas) => { ctx = canvas.getContext("2d"); };
@@ -239,11 +239,27 @@ function drawBloodDrip(p) {
 }
 
 // ---------------------------------------------------------------- the whole sequence
+// The story card before the scope opens: lines fade in one after another, then all fade out.
+const STORY = [
+  { at: 0.3, text: "FIFTEEN YEARS AGO...", color: "#e8e0d0", size: 54 },
+  { at: 1.5, text: "WE THOUGHT THE ZOMBIE CHICKENS WERE GONE FOR GOOD.", color: "#e8e0d0", size: 38 },
+  { at: 3.0, text: "WE WERE WRONG.", color: "#ff3a2a", size: 76 },
+];
+function drawStory(tp) {
+  const out = clamp01((PRE - 0.3 - tp) / 0.4); // everything fades out just before the scope opens
+  STORY.forEach((l, i) => {
+    const a = clamp01((tp - l.at) / 0.8) * out;
+    const y = H / 2 - 110 + i * 90 + (1 - clamp01((tp - l.at) / 0.8)) * 14;
+    label(l.text, W / 2, y + (i === 2 ? 10 : 0), `bold ${l.size}px ${FONT}`, l.color, a);
+  });
+}
+
 export function drawIntro() {
-  const t = G.introFrame / FPS;
+  const t = G.introFrame / FPS - PRE;
   const s = sceneAt(t);
   ctx.fillStyle = "#000";
   ctx.fillRect(view.x0, view.y0, view.w, view.h);
+  if (t < 0) drawStory(t + PRE);
 
   ctx.save();
   if (FX.shake) ctx.translate((Math.random() - 0.5) * FX.shake * 2, (Math.random() - 0.5) * FX.shake * 2);
@@ -274,7 +290,7 @@ export function drawIntro() {
     ctx.fillStyle = `rgba(0,0,0,${s.fadeOut})`;
     ctx.fillRect(view.x0, view.y0, view.w, view.h);
   }
-  if (t > 1 && s.fadeOut < 0.3) {
+  if (G.introFrame > 60 && s.fadeOut < 0.3) {
     label(isTouchUI() ? "Tap to skip" : "Press ENTER to skip", W / 2, view.b - 30, `18px ${FONT}`, "#ffffff", 0.45);
   }
 }

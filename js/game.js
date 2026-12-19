@@ -12,7 +12,7 @@ import { view } from "./view.js";
 import { canFullscreen } from "./fullscreen.js";
 import * as fx from "./fx.js";
 import { makeSave, validSave, applySave } from "./progress.js";
-import { FRAMES, eventsAt, TARGET, MUZZLE, AIM, TITLE, T, FPS, stampPos } from "./intro.js";
+import { FRAMES, PRE, eventsAt, TARGET, MUZZLE, AIM, TITLE, T, FPS, stampPos } from "./intro.js";
 
 export const G = {
   now: 0,
@@ -154,7 +154,7 @@ const INTRO_EVENTS = {
 
 function updateIntro() {
   const f = G.introFrame;
-  const t = f / FPS;
+  const t = f / FPS - PRE; // scene time: negative during the story text
   for (const name of eventsAt(f)) INTRO_EVENTS[name]();
   if (t < T.title) playCue("rain");
   if (t > T.tankIn0) playCue(t < T.tankIn1 ? "moving" : "tank");
