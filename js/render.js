@@ -1,17 +1,22 @@
 // All drawing (BirdSwatter.cs Draw and helpers) plus the on-screen controls. Reads G, never writes
-// game rules (except clearing the one-frame lightning flash).
+// game rules. Effects layers are in render_fx.js. World coordinates; the transform maps the
+// visible area (see view.js) to the whole canvas. UI anchors to view.l/r/t/b (inside safe areas).
 import { W, H, DEG, FONT, SMALL_FONT, BIG_FONT, SCALE, clamp01, half } from "./config.js";
 import { img, tinted } from "./assets.js";
-import { G, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON } from "./game.js";
+import { G, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON } from "./game.js";
 import { isMuted } from "./audio.js";
 import { touch, STICK_RADIUS, isTouchUI } from "./touch.js";
 import { pad } from "./input.js";
+import { view } from "./view.js";
+import { FX } from "./fx.js";
+import { canFullscreen, isFullscreen } from "./fullscreen.js";
+import * as rfx from "./render_fx.js";
 
 let ctx;
-export const initRender = (canvas) => { ctx = canvas.getContext("2d"); };
-
-
-const STICKS = { move: { x: 170, y: H - 150, label: "DRIVE" }, aim: { x: W - 170, y: H - 150, label: "AIM & FIRE" } };
+export function initRender(canvas) {
+  ctx = canvas.getContext("2d");
+  rfx.initRenderFx(canvas);
+}
 
 // ---------------------------------------------------------------- primitives
 function sprite(image, x, y, angle, ox, oy, scale, alpha = 1, flip = false) {
@@ -28,14 +33,19 @@ function sprite(image, x, y, angle, ox, oy, scale, alpha = 1, flip = false) {
 const centred = (image, x, y, scale, alpha = 1, angle = 0) =>
   sprite(image, x, y, angle, half(image.width), half(image.height), scale, alpha);
 
-function text(str, x, y, colour, { font = SMALL_FONT, alpha = 1, align = "left", shadow = true } = {}) {
+function text(str, x, y, colour, { font = SMALL_FONT, alpha = 1, align = "left", shadow = true, stroke = null } = {}) {
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha = clamp01(alpha);
   ctx.font = font;
   ctx.textBaseline = "top";
   ctx.textAlign = align;
-  if (shadow) {
+  ctx.lineJoin = "round";
+  if (stroke) {
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = stroke;
+    ctx.strokeText(str, x, y);
+  } else if (shadow) {
     ctx.shadowColor = "rgba(0,0,0,0.8)";
     ctx.shadowBlur = 4;
   }
@@ -51,6 +61,8 @@ function roundRect(x, y, w, h, r, fill, stroke) {
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 3; ctx.stroke(); }
 }
 
+const panel = (x, y, w, h) => roundRect(x, y, w, h, 14, "rgba(8,12,30,0.55)", "rgba(255,255,255,0.22)");
+
 function drawNumber(n, x1, x2, y, alpha) {
   if (n >= 10) centred(img[`t_${String(n)[0]}`], x1, y, 1.5, alpha);
   centred(img[`t_${n % 10}`], x2, y, 1.5, alpha);
@@ -61,19 +73,20 @@ function drawBlood() {
   for (const b of G.blood) sprite(img[b.tex], b.x, b.y, b.angle, 25, 25, b.scale, (b.deathtime - G.now) / b.age);
 }
 
-function drawFog() {
-  if (G.flash) {
-    ctx.fillStyle = "rgba(204,204,255,0.8)";
-    ctx.fillRect(0, 0, W, H);
-    G.flash = false;
-  }
-  centred(tinted(img.fog, 0.8, 0.8, 0.8), W - G.fogpos, H / 2, 7, G.opacity - 0.4);
+// Drifting fog. In play it is capped lower and sits under the lighting so lights cut through it.
+function drawFog(max = 1) {
+  centred(tinted(img.fog, 0.8, 0.8, 0.8), view.x1 - G.fogpos, H / 2, 7, Math.min(max, G.opacity - 0.4));
 }
 
 // The creature that slowly grows across the menu / game over screens.
 function drawGrowingCreature(tex) {
   const t = G.now - G.endtime;
-  sprite(tex, W - (t * 20) / W + 20, H - (t * 10) / H + 20, 270 * DEG, half(tex.width), half(tex.height), Math.min(t / 6000, 4));
+  sprite(tex, view.x1 - (t * 20) / W + 20, view.y1 - (t * 10) / H + 20, 270 * DEG, half(tex.width), half(tex.height), Math.min(t / 6000, 4));
+}
+
+function backdrop() {
+  ctx.fillStyle = "#1a1a1a";
+  ctx.fillRect(view.x0, view.y0, view.w, view.h);
 }
 
 function controlsPanel(lines, y) {
@@ -85,7 +98,8 @@ function controlsPanel(lines, y) {
 // ---------------------------------------------------------------- screens
 function drawMenu() {
   drawGrowingCreature(img.chicken);
-  centred(img.t_zombiechickens, W / 2, 130, 1.8);
+  const pulse = 1.8 * (1 + 0.02 * Math.sin(G.now / 400));
+  centred(img.t_zombiechickens, W / 2, 130, pulse);
   if (isTouchUI()) {
     text("TAP ANYWHERE TO BEGIN!", W / 2, 245, "#ffe0a0", { font: `56px ${FONT}`, align: "center" });
   } else {
@@ -107,10 +121,10 @@ function drawMenu() {
   controlsPanel(lines, 365);
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   if (isTouchUI() && !standalone) {
-    text("Tip: tap Share, then 'Add to Home Screen' to play full screen", W / 2, H - 70, "#ffe0a0", { align: "center" });
+    text("Tip: tap Share, then 'Add to Home Screen' to play full screen", W / 2, view.b - 70, "#ffe0a0", { align: "center" });
   }
   if (G.best.score > 0) text(`Best: ${G.best.score}  (level ${G.best.level})`, W / 2, 335, "#ffe0a0", { align: "center", font: `26px ${FONT}` });
-  text("Coding: Ben Selby, Sound Effects: Tareq + Owen, Textures: Owen", W / 2, H - 34, "#ff6060", { align: "center" });
+  text("Coding: Ben Selby, Sound Effects: Tareq + Owen, Textures: Owen", W / 2, view.b - 34, "#ff6060", { align: "center" });
 }
 
 function drawOver() {
@@ -122,7 +136,17 @@ function drawOver() {
   drawNumber(G.currentlevel + 1, W * 0.46, W * 0.49, H * 0.83, 1);
   text(G.newBest ? "NEW BEST SCORE!" : `Best: ${G.best.score}  (level ${G.best.level})`, W / 2, 30, G.newBest ? "#ffe060" : "#ffe0a0", { align: "center", font: `32px ${FONT}` });
   const how = isTouchUI() ? "Tap anywhere" : "Press ENTER or ESC";
-  text(`${how} to return to the menu`, W / 2, H - 50, "white", { align: "center", font: `24px ${FONT}` });
+  text(`${how} to return to the menu`, W / 2, view.b - 50, "white", { align: "center", font: `24px ${FONT}` });
+}
+
+// ---------------------------------------------------------------- the field
+function drawEnemy(e) {
+  const t = img[e.tex];
+  sprite(t, e.pos.x, e.pos.y, e.angle, half(t.width), half(t.height), e.scale, 1, e.angle < Math.PI);
+  if (!e.boss) return;
+  const w = 100, x = e.pos.x - w / 2, y = e.pos.y - 90;
+  roundRect(x - 3, y - 3, w + 6, 14, 6, "rgba(0,0,0,0.75)");
+  roundRect(x, y, Math.max(0, (w * e.lives) / e.maxLives), 8, 4, "#e03030");
 }
 
 function drawField() {
@@ -130,65 +154,115 @@ function drawField() {
   const p = G.player;
 
   ctx.save();
+  if (FX.shake) ctx.translate((Math.random() - 0.5) * FX.shake * 2, (Math.random() - 0.5) * FX.shake * 2);
+
+  // ground (extended 40 past the view so screen shake never shows the edge)
+  ctx.save();
   ctx.globalAlpha = op;
-  ctx.drawImage(tinted(img.grass, 0.5, 0.5, 0.5), 0, 0, W, H);
+  ctx.drawImage(tinted(img.grass, 0.5, 0.5, 0.5), view.x0 - 40, view.y0 - 40, view.w + 80, view.h + 80);
   if (G.displayBorder) {
-    ctx.fillStyle = "red";
-    ctx.fillRect(0, 0, W / 50, H);
-    ctx.fillRect(0, H - H / 50, W, H / 50);
-    ctx.fillRect(0, 0, W, H / 50);
-    ctx.fillRect(W - W / 50, 0, W / 50, H);
+    ctx.fillStyle = "rgba(255,0,0,0.7)";
+    const b = 26;
+    ctx.fillRect(view.x0, view.y0, b, view.h);
+    ctx.fillRect(view.x1 - b, view.y0, b, view.h);
+    ctx.fillRect(view.x0, view.y0, view.w, b);
+    ctx.fillRect(view.x0, view.y1 - b, view.w, b);
   }
   ctx.restore();
+  rfx.drawDecals();
   drawBlood();
+  rfx.drawShadows();
 
-  for (const e of G.egen.enemies) {
-    if (e && e.alive) {
-      const t = img[e.tex];
-      sprite(t, e.pos.x, e.pos.y, e.angle, half(t.width), half(t.height), e.scale, 1, e.angle < Math.PI);
-    }
-  }
-  for (const e of G.egen.enemies) {
-    if (e && e.alive && e.boss) {
-      const w = 90, x = e.pos.x - w / 2, y = e.pos.y - 85;
-      ctx.fillStyle = "rgba(0,0,0,0.7)";
-      ctx.fillRect(x - 2, y - 2, w + 4, 12);
-      ctx.fillStyle = "#e03030";
-      ctx.fillRect(x, y, (w * Math.max(0, e.lives)) / e.maxLives, 8);
-    }
-  }
-  for (const c of G.crates) if (c.visible) centred(img.crate, c.pos.x, c.pos.y, c.scale, op, c.angle);
+  for (const e of G.egen.enemies) if (e && e.alive) drawEnemy(e);
 
+  // crates bob and glow so they stand out
+  const t = G.now / 200;
+  for (const c of G.crates) {
+    if (!c.visible) continue;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.45 + 0.2 * Math.sin(t + c.id);
+    ctx.drawImage(rfx.glowSprite("255,215,90"), c.pos.x - 60, c.pos.y - 60, 120, 120);
+    ctx.restore();
+    centred(img.crate, c.pos.x, c.pos.y, c.scale * (1 + 0.07 * Math.sin(t + c.id)), op, c.angle + Math.sin(t / 2) * 0.1);
+  }
+
+  // tank: the turret kicks back after firing
   const tint = p.colour.map((v) => v / 255);
   centred(tinted(img.base, ...tint), p.pos.x, p.pos.y, p.scale, op, p.angle);
-  centred(tinted(img.turret, ...tint), p.pos.x, p.pos.y, p.scale, op, p.turretAngle);
+  centred(tinted(img.turret, ...tint), p.pos.x - Math.sin(p.turretAngle) * p.recoil, p.pos.y + Math.cos(p.turretAngle) * p.recoil, p.scale, op, p.turretAngle);
 
+  // hutches shake and flash red when hit
   const hut = tinted(img.hut, 0.5, 0.5, 0.5);
-  for (const h of G.hutches) if (h.alive) centred(hut, h.pos.x, h.pos.y, h.scale, op, h.angle);
-  for (const s of p.projectiles) if (s.alive) centred(img[s.tex], s.pos.x, s.pos.y, s.scale, 1, s.angle);
-  for (const [x, y, t] of G.fences) centred(img[t], x, y, 1.5, op);
+  const hutHit = tinted(img.hut, 1, 0.45, 0.45);
+  for (const h of G.hutches) {
+    if (!h.alive) continue;
+    const j = h.hit * 0.5;
+    centred(h.hit > 0 ? hutHit : hut, h.pos.x + (Math.random() - 0.5) * j, h.pos.y + (Math.random() - 0.5) * j, h.scale, op, h.angle);
+  }
+
+  // eggs leave a short fading trail
+  for (const s of p.projectiles) {
+    if (!s.alive) continue;
+    for (let k = 3; k >= 1; k--) {
+      centred(img[s.tex], s.pos.x - Math.sin(s.angle) * s.speed * k * 1.6, s.pos.y + Math.cos(s.angle) * s.speed * k * 1.6, s.scale * (1 - k * 0.08), 0.35 / k, s.angle);
+    }
+    centred(img[s.tex], s.pos.x, s.pos.y, s.scale, 1, s.angle);
+  }
+  for (const [x, y, name] of G.fences) centred(img[name], x, y, 1.5, op);
   centred(tinted(img.sight, 1, 0, 0), p.sight.x, p.sight.y, SCALE * 0.6, op);
 
+  rfx.drawSmoke();
+  rfx.drawParticles();
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   for (const q of G.particles) sprite(img[q.tex], q.x, q.y, q.spin, 256, 256, q.scaling, q.alpha * q.alpha);
   ctx.restore();
+  rfx.drawGlows();
+  rfx.drawFloaters();
 
   for (const h of G.hutches) {
-    if (h.alive) text(String(h.lives), h.pos.x, h.pos.y - 30, "red", { font: `57px ${FONT}`, alpha: G.opacity, shadow: false });
+    if (h.alive) text(String(h.lives), h.pos.x, h.pos.y - 30, "#ff3030", { font: `57px ${FONT}`, alpha: G.opacity, stroke: "rgba(60,0,0,0.8)" });
   }
+  drawFog(0.55);
+  rfx.drawLighting();
+  rfx.drawRain();
+  ctx.restore();
 }
 
 function drawHud() {
   const p = G.player;
   const w = p.weapon;
-  const hud = { font: `22px ${FONT}` };
-  text(`Points: ${p.points}`, 20, 8, "white", hud);
-  text(`Level: ${G.currentlevel + 1}`, 20, 34, "white", hud);
-  text(`Total Score: ${p.score}`, 20, 60, "white", hud);
-  text(`Kinetic[${w.level_kinetic}] Power[${w.level_power}] Tactics[${w.level_tactics}]`, 20, 86, "#cfe3ff");
+  const x = view.l + 14, y = view.t + 12;
+  panel(x, y, 310, 152);
+  text(`SCORE ${p.score}`, x + 16, y + 8, "#ffffff", { font: `bold 30px ${FONT}` });
+  text(`Points ${p.points}`, x + 16, y + 46, "#ffe08a", { font: `22px ${FONT}` });
+  const rows = [["KINETIC", w.level_kinetic, "#ff9a3c"], ["POWER", w.level_power, "#ff5a5a"], ["TACTICS", w.level_tactics, "#5aa8ff"]];
+  rows.forEach(([label, lv, col], i) => {
+    const yy = y + 84 + i * 22;
+    text(label, x + 16, yy, "#dfe8ff", { font: `16px ${FONT}`, shadow: false });
+    for (let j = 0; j < 8; j++) roundRect(x + 100 + j * 22, yy + 4, 18, 11, 3, j < lv ? col : "rgba(255,255,255,0.14)");
+    if (p.canUpgrade(i)) {
+      const a = 0.6 + 0.4 * Math.sin(G.now / 120);
+      text(isTouchUI() ? "▲" : `▲ ${i + 1}`, x + 282, yy, "#ffe060", { font: `16px ${FONT}`, alpha: a, align: "center", shadow: false });
+    }
+  });
   if (!isTouchUI()) {
-    text("Drive: ARROWS/WASD   Fire: SPACE   Turret: N/M   Upgrade: 1/2/3   Pause: P", W / 2, H - 28, "rgba(255,255,255,0.85)", { align: "center" });
+    text("Drive: ARROWS/WASD   Fire: SPACE   Turret: N/M   Upgrade: 1/2/3   Pause: P   Mute: X", W / 2, view.b - 28, "rgba(255,255,255,0.85)", { align: "center" });
+  }
+}
+
+// Level number and kill progress (a red notch marks where the boss arrives on boss levels).
+function drawLevelBar() {
+  if (G.currentlevel < 0) return;
+  const lvl = G.levels[G.currentlevel];
+  const bw = 320, x = W / 2 - bw / 2, y = view.t + 102;
+  text(`LEVEL ${G.currentlevel + 1}${lvl.bossAt >= 0 ? "  -  BOSS LEVEL" : ""}`, W / 2, view.t + 72, lvl.bossAt >= 0 ? "#ff8060" : "#ffffff", { font: `bold 20px ${FONT}`, align: "center", stroke: "rgba(0,0,0,0.6)" });
+  roundRect(x - 3, y - 3, bw + 6, 16, 8, "rgba(0,0,0,0.6)");
+  roundRect(x, y, Math.max(8, (bw * Math.min(lvl.kills, lvl.maxenemy)) / lvl.maxenemy), 10, 5, "#6fd16f");
+  if (lvl.bossAt >= 0) {
+    ctx.fillStyle = "#ff3030";
+    ctx.fillRect(x + bw * (lvl.bossAt / lvl.maxenemy) - 2, y - 5, 4, 20);
   }
 }
 
@@ -196,7 +270,7 @@ function drawOverlay() {
   const now = G.now;
   if (G.bossAlert > now) {
     const pulse = 0.65 + 0.35 * Math.sin(now / 90);
-    text("BOSS INCOMING!", W / 2, 150, "#ff3030", { font: `bold 64px ${FONT}`, align: "center", alpha: pulse * clamp01((G.bossAlert - now) / 500) });
+    text("BOSS INCOMING!", W / 2, 150, "#ff3030", { font: `bold 64px ${FONT}`, align: "center", alpha: pulse * clamp01((G.bossAlert - now) / 500), stroke: "rgba(40,0,0,0.8)" });
   }
   if (G.rest > 0) {
     const a = (G.rest - now) / 5000;
@@ -211,13 +285,6 @@ function drawOverlay() {
     centred(img[t.tex], W / 2, H / 2, scale, 1 / (2 * scale) - 0.4);
   }
   if (G.currentpickup) centred(img[G.currentpickup], W / 2, H / 2, 0.5, 1.8 * ((G.crateduration - now) / 5000) - 0.4);
-
-  if (!isTouchUI()) {
-    let y = 300;
-    for (const t of G.player.upgrades) {
-      if (t.visible) { centred(img[t.tex], W - 200, y, t.scale); y += 40; }
-    }
-  }
 }
 
 // ---------------------------------------------------------------- on-screen controls
@@ -227,7 +294,7 @@ function drawButtons() {
     if (b.action === "pause") {
       roundRect(b.x, b.y, b.w, b.h, 12, "rgba(0,0,0,0.5)", "rgba(255,255,255,0.7)");
       text(G.paused ? "▶" : "II", b.x + b.w / 2, b.y + 10, "white", { font: `bold 30px ${FONT}`, align: "center" });
-    } else if (b.action === "menu") {
+    } else if (b.action === "menu" && G.screen === "game") {
       roundRect(b.x, b.y, b.w, b.h, 14, "rgba(0,0,0,0.6)", "white");
       text("QUIT TO MENU", b.x + b.w / 2, b.y + 18, "white", { font: `26px ${FONT}`, align: "center" });
     } else if (b.action.startsWith("upgrade")) {
@@ -244,29 +311,45 @@ function drawButtons() {
   }
 }
 
-function drawMuteButton() {
-  const { x, y, w, h } = MUTE_BUTTON;
-  roundRect(x, y, w, h, 12, "rgba(0,0,0,0.5)", "rgba(255,255,255,0.7)");
+function iconButton(b, draw) {
+  roundRect(b.x, b.y, b.w, b.h, 12, "rgba(0,0,0,0.5)", "rgba(255,255,255,0.7)");
   ctx.save();
   ctx.fillStyle = ctx.strokeStyle = "white";
   ctx.lineWidth = 3;
   ctx.lineCap = "round";
-  const cx = x + 20, cy = y + h / 2;
-  ctx.beginPath(); // speaker
-  ctx.moveTo(cx - 8, cy - 5); ctx.lineTo(cx - 2, cy - 5); ctx.lineTo(cx + 6, cy - 12);
-  ctx.lineTo(cx + 6, cy + 12); ctx.lineTo(cx - 2, cy + 5); ctx.lineTo(cx - 8, cy + 5);
-  ctx.closePath(); ctx.fill();
-  ctx.beginPath();
-  if (isMuted()) {
-    ctx.moveTo(cx + 12, cy - 7); ctx.lineTo(cx + 24, cy + 7);
-    ctx.moveTo(cx + 24, cy - 7); ctx.lineTo(cx + 12, cy + 7);
-  } else {
-    ctx.arc(cx + 6, cy, 9, -0.9, 0.9);
-    ctx.moveTo(cx + 6 + 16 * Math.cos(0.9), cy + 16 * Math.sin(0.9));
-    ctx.arc(cx + 6, cy, 16, 0.9, -0.9, true);
-  }
-  ctx.stroke();
+  ctx.lineJoin = "round";
+  draw(b.x + b.w / 2, b.y + b.h / 2);
   ctx.restore();
+}
+
+function drawTopButtons() {
+  iconButton(MUTE_BUTTON, (cx, cy) => {
+    cx -= 10;
+    ctx.beginPath(); // speaker
+    ctx.moveTo(cx - 8, cy - 5); ctx.lineTo(cx - 2, cy - 5); ctx.lineTo(cx + 6, cy - 12);
+    ctx.lineTo(cx + 6, cy + 12); ctx.lineTo(cx - 2, cy + 5); ctx.lineTo(cx - 8, cy + 5);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    if (isMuted()) {
+      ctx.moveTo(cx + 12, cy - 7); ctx.lineTo(cx + 24, cy + 7);
+      ctx.moveTo(cx + 24, cy - 7); ctx.lineTo(cx + 12, cy + 7);
+    } else {
+      ctx.arc(cx + 6, cy, 9, -0.9, 0.9);
+      ctx.moveTo(cx + 6 + 16 * Math.cos(0.9), cy + 16 * Math.sin(0.9));
+      ctx.arc(cx + 6, cy, 16, 0.9, -0.9, true);
+    }
+    ctx.stroke();
+  });
+  if (!canFullscreen()) return;
+  iconButton(FULLSCREEN_BUTTON, (cx, cy) => {
+    const d = isFullscreen() ? -1 : 1; // corner brackets point outwards, or inwards when already fullscreen
+    ctx.beginPath();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const x = cx + sx * 11 * d, y = cy + sy * 9 * d;
+      ctx.moveTo(x - sx * 8 * d, y); ctx.lineTo(x, y); ctx.lineTo(x, y - sy * 7 * d);
+    }
+    ctx.stroke();
+  });
 }
 
 function drawStick(s, def) {
@@ -300,32 +383,36 @@ function drawStick(s, def) {
 
 // ---------------------------------------------------------------- frame
 export function render(splash) {
-  ctx.fillStyle = "#1a1a1a";
-  ctx.fillRect(0, 0, W, H);
+  const k = view.scale * view.pixelRatio;
+  ctx.setTransform(k, 0, 0, k, -view.x0 * k, -view.y0 * k);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  backdrop();
   if (splash) {
     if (img.t_zombiechickens) centred(img.t_zombiechickens, W / 2, 250, 1.8);
     text(splash, W / 2, 430, "white", { font: `36px ${FONT}`, align: "center" });
     return;
   }
-  if (G.screen === "menu") {
-    drawBlood();
-    drawMenu();
-    drawFog();
-  } else if (G.screen === "over") {
-    drawBlood();
-    drawOver();
-    drawFog();
-  } else {
+  if (G.screen === "game") {
     drawField();
+    rfx.drawVignette();
+    rfx.drawLightning();
     drawHud();
-    drawFog();
+    drawLevelBar();
     drawOverlay();
     if (isTouchUI() && !G.paused) {
-      drawStick(touch.move, STICKS.move);
-      drawStick(touch.aim, STICKS.aim);
+      drawStick(touch.move, { x: view.l + 170, y: view.b - 150, label: "DRIVE" });
+      drawStick(touch.aim, { x: view.r - 170, y: view.b - 150, label: "AIM & FIRE" });
     }
     if (G.paused) centred(img.t_paused, W / 2, H / 2, 1.5);
     drawButtons();
+  } else {
+    drawBlood();
+    drawFog(0.6); // behind the text so it stays sharp
+    rfx.drawGlows();
+    G.screen === "menu" ? drawMenu() : drawOver();
+    rfx.drawVignette();
+    rfx.drawLightning();
   }
-  drawMuteButton();
+  drawTopButtons();
 }

@@ -8,6 +8,9 @@ import { spriteMatrix, texturesCollide } from "./collision.js";
 import { Player, Hutch, Level, EnemyGen, Text, LEVELS, COST, BOSS_EVERY, prune } from "./entities.js";
 import { down, released, pad, padDown, padReleased } from "./input.js";
 import { touch, stickVector, takeActions, isTouchUI } from "./touch.js";
+import { view } from "./view.js";
+import { canFullscreen } from "./fullscreen.js";
+import * as fx from "./fx.js";
 
 export const G = {
   now: 0,
@@ -20,7 +23,8 @@ export const G = {
   fogpos: 0,
   endtime: 0,
   opacity: 1,
-  flash: false,
+  flashAmt: 0, // lightning brightness 0..1, decays
+  frame: 0, // update counter (for periodic effects)
   player: null,
   hutches: [],
   egen: null,
@@ -61,6 +65,7 @@ function setupGame() {
 
 export function startGame() {
   setupGame();
+  fx.resetFx();
   Object.assign(G, {
     screen: "game", paused: false, displayBorder: false, blood: [], particles: [],
     currentpickup: null, currentlevel: -1, rest: G.now + 2500,
@@ -89,14 +94,23 @@ const level = () => G.levels[G.currentlevel];
 
 // ---------------------------------------------------------------- on-screen buttons
 // Rectangles in game space, shared by render.js (drawing) and hitButton (taps/clicks).
-export const MUTE_BUTTON = { action: "mute", x: W - 68, y: 8, w: 60, h: 48 };
+export const MUTE_BUTTON = { action: "mute", x: 0, y: 0, w: 60, h: 48 };
+export const FULLSCREEN_BUTTON = { action: "fullscreen", x: 0, y: 0, w: 60, h: 48 };
+// Top-right buttons follow the visible area (and notch safe area), so call after every resize.
+export function layoutButtons() {
+  MUTE_BUTTON.x = view.r - 68;
+  FULLSCREEN_BUTTON.x = view.r - 136;
+  MUTE_BUTTON.y = FULLSCREEN_BUTTON.y = view.t + 8;
+}
 export function buttons() {
-  if (G.screen === "menu") return [MUTE_BUTTON, { action: "start", x: 0, y: 0, w: W, h: H }];
-  if (G.screen === "over") return [MUTE_BUTTON, { action: "menu", x: 0, y: 0, w: W, h: H }];
-  const list = [MUTE_BUTTON, { action: "pause", x: W / 2 - 40, y: 8, w: 80, h: 56 }];
+  const top = canFullscreen() ? [MUTE_BUTTON, FULLSCREEN_BUTTON] : [MUTE_BUTTON];
+  const full = { x: view.x0, y: view.y0, w: view.w, h: view.h };
+  if (G.screen === "menu") return [...top, { action: "start", ...full }];
+  if (G.screen === "over") return [...top, { action: "menu", ...full }];
+  const list = [...top, { action: "pause", x: W / 2 - 40, y: view.t + 8, w: 80, h: 56 }];
   if (G.paused) list.push({ action: "menu", x: W / 2 - 110, y: H / 2 + 90, w: 220, h: 64 });
   else if (isTouchUI()) {
-    for (let i = 0; i < 3; i++) list.push({ action: `upgrade${i}`, x: W - 250, y: 80 + i * 66, w: 230, h: 56 });
+    for (let i = 0; i < 3; i++) list.push({ action: `upgrade${i}`, x: view.r - 250, y: view.t + 80 + i * 66, w: 230, h: 56 });
   }
   return list;
 }
@@ -181,7 +195,11 @@ function controlPlayer() {
   playCue(Math.abs(p.speed) < 1 ? "tank" : "moving");
   const fireKey = keyboardControl(p);
   const fireAnalog = analogControl(p);
-  if ((fireKey || fireAnalog) && p.fire(G.now)) playCue(p.weapon.shootsnd);
+  if ((fireKey || fireAnalog) && p.fire(G.now)) {
+    playCue(p.weapon.shootsnd);
+    fx.muzzleFx(p);
+    p.recoil = 5;
+  }
   p.speed = clamp(p.speed, -1, p.maxspeed);
 }
 
@@ -214,6 +232,7 @@ function manageGame() {
       lvl.currentenemy++;
       if (e.boss) {
         G.bossAlert = G.now + 3000;
+        fx.addShake(6);
         playCue("siren");
       }
     }
@@ -226,6 +245,12 @@ function moveAll() {
   p.pos.y -= Math.cos(p.angle) * p.speed;
   p.sight.x = p.pos.x + Math.sin(p.turretAngle) * 250;
   p.sight.y = p.pos.y - Math.cos(p.turretAngle) * 250;
+  p.recoil *= 0.8;
+  if (p.speed > 0.5 && G.frame % Math.max(2, Math.round(7 - p.speed * 1.5)) === 0) fx.dustFx(p);
+  for (const h of G.hutches) {
+    if (h.hit > 0) h.hit--;
+    if (h.alive && h.lives <= 2 && G.frame % 20 === 0) fx.hutchSmokeFx(h);
+  }
   for (const e of G.egen.enemies) {
     if (!e || !e.alive) continue;
     e.pos.x += Math.sin(e.angle) * e.speed;
@@ -242,7 +267,7 @@ function moveAll() {
     }
     s.pos.x += Math.sin(s.angle) * s.speed;
     s.pos.y -= Math.cos(s.angle) * s.speed;
-    if (s.pos.y > H || s.pos.x < 0 || s.pos.x > W || s.pos.y < 0) s.alive = false;
+    if (s.pos.y > view.y1 || s.pos.x < view.x0 || s.pos.x > view.x1 || s.pos.y < view.y0) s.alive = false;
   }
 }
 
@@ -274,6 +299,7 @@ function dropCrate(pos, prob) {
 
 function enemyKilled(e, sound, hit, crateChance) {
   playCue(sound);
+  fx.killFx(e, hit);
   G.player.points += e.value;
   G.player.score += e.value;
   level().killEnemy();
@@ -299,6 +325,7 @@ function shellCollisions() {
         s.passthrough--;
       } else {
         s.alive = false;
+        fx.hitFx(hit);
       }
       if (s.passthrough <= 0) s.alive = false;
       playCue(s.hitsnd);
@@ -318,6 +345,7 @@ function crushCollisions(playerMat) {
     const hit = texturesCollide(mask(img[e.tex]), e.mat, pm, playerMat);
     if (!hit) return;
     enemyKilled(e, G.egen.killEnemy(i), hit, 10);
+    fx.crushFx(e, hit);
     playCue("squash");
     addBlood(hit, "blood", 5000);
   });
@@ -331,6 +359,7 @@ function crateCollisions(playerMat) {
     const hit = texturesCollide(cm, spriteMatrix(cm.w, cm.h, c.angle, c.scale, c.pos.x, c.pos.y), mask(img.base), playerMat);
     if (!hit) continue;
     crateAction(c);
+    fx.pickupFx(hit);
     addExplosion(hit, 10, 200, 4000, "pickup");
     G.crateduration = G.now + 5000;
   }
@@ -356,6 +385,7 @@ function crateAction(c) {
       }
     }
     addExplosion(c.pos, 3, 50, 4000, "exp");
+    fx.bombFx(c.pos);
   }
 }
 
@@ -373,6 +403,9 @@ function hutchCollisions() {
       G.egen.killEnemy(i);
       level().killEnemy();
       h.loseLife(e.damage);
+      h.hit = 12;
+      fx.hutchHitFx(hit);
+      if (!h.alive) fx.hutchDestroyedFx(h);
       playCue("bang");
       addExplosion(hit, 10, 25, 2000, "huthit");
       return;
@@ -393,7 +426,8 @@ function keepPlayerInField() {
 
 function removeEscapedEnemies() {
   G.egen.enemies.forEach((e, i) => {
-    if (e && e.alive && (e.pos.y > H + 50 || e.pos.x < 0 || e.pos.x > W + 100 || e.pos.y < -30)) {
+    const m = 140; // enemies spawn 30 outside the view; they are dropped once well past an edge
+    if (e && e.alive && (e.pos.y > view.y1 + m || e.pos.x < view.x0 - m || e.pos.x > view.x1 + m || e.pos.y < view.y0 - m)) {
       G.egen.killEnemy(i);
       level().killEnemy();
     }
@@ -419,6 +453,7 @@ export function addBlood(p, tex, age) {
 }
 
 function addExplosion(pos, n, size, maxAge, tex) {
+  if (tex === "exp" || tex === "pickup") fx.explosionLight(pos, size, maxAge, tex);
   for (let i = 0; i < n; i++) {
     const d = rand() * size * 2;
     const a = randInt(360) * DEG;
@@ -450,15 +485,18 @@ function updateFog() {
 // ---------------------------------------------------------------- main update
 export function update() {
   G.now += STEP;
+  G.frame++;
   handleActions();
   if (released("KeyX")) toggleMute();
   if (released("Escape") || padReleased(0, 8)) {
     if (G.screen !== "menu") backToMenu();
   }
   if (rand() > 0.999) {
-    G.flash = true;
+    G.flashAmt = 1;
     playCue("thunder");
   }
+  G.flashAmt = G.flashAmt < 0.02 ? 0 : G.flashAmt * 0.88;
+  fx.updateFx();
   // Fade the field in and out around level changes (OPACITY in the original).
   G.opacity = G.screen === "game" ? Math.abs(1 - (G.rest - G.now) / 2500) + 0.3 : G.opacity;
 
@@ -467,7 +505,8 @@ export function update() {
     playMusic("happymenu");
     const go = released("Enter", "Space") || padReleased(0, 9) || padReleased(0, 0);
     if (go) G.screen === "menu" ? startGame() : backToMenu();
-    if (rand() < 0.05) addBlood({ x: rand() * W, y: rand() * H }, "blood", 5000);
+    fx.emberFx();
+    if (rand() < 0.05) addBlood({ x: view.x0 + rand() * view.w, y: view.y0 + rand() * view.h }, "blood", 5000);
   } else {
     if (released("KeyP") || padReleased(0, 9)) G.paused = !G.paused;
     if (!G.paused) {
@@ -480,7 +519,7 @@ export function update() {
       collisions();
       updateParticles();
       playCue("rain");
-      if (rand() < 0.5) addBlood({ x: rand() * W, y: rand() * H }, "rain", 1000);
+      if (rand() < 0.5) addBlood({ x: view.x0 + rand() * view.w, y: view.y0 + rand() * view.h }, "rain", 1000);
     }
   }
   prune(G.blood, (b) => b.deathtime >= G.now);

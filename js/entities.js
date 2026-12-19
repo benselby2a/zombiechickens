@@ -1,6 +1,7 @@
 // Game objects and their rules (Tank.cs, EnemyGen.cs, Structs.cs). Pure logic, no DOM:
 // textures are referenced by image key (see assets.js) so this module runs in Node tests.
-import { SCALE, DEG, W, H, rand, randInt, half } from "./config.js";
+import { SCALE, DEG, rand, randInt, half } from "./config.js";
+import { view } from "./view.js";
 
 export const COST = [0, 10, 20, 40, 80, 160, 320, 640, 1000];
 export const MAX_UPGRADE = 8;
@@ -112,6 +113,7 @@ export class Player {
     this.points = 0;
     this.weapon = new Weapon();
     this.projectiles = Array.from({ length: 200 }, () => new Projectile(this.weapon));
+    this.recoil = 0; // turret kick-back after firing, decays to 0
     this.upgrades = ["t_kineticupgrade", "t_powerupgrade", "t_tacticsupgrade"].map((t) => new Text(t, 0.6));
     this.sight = { x, y };
   }
@@ -170,6 +172,7 @@ export class Hutch {
     this.alive = true;
     this.scale = SCALE;
     this.angle = 0;
+    this.hit = 0; // frames of hit-shake left
   }
   loseLife(n = 1) {
     this.lives -= n;
@@ -217,8 +220,6 @@ export const bossLives = (tier) => BOSS_TYPE.lives + 4 * tier;
 export class EnemyGen {
   constructor() {
     this.enemies = [null];
-    this.width = W - 50;
-    this.height = H;
     this.speed = 0.5;
   }
   setupEnemies(num, s) {
@@ -233,16 +234,18 @@ export class EnemyGen {
     if (i < 0) return null;
     return (this.enemies[i] = this.makeEnemy(boss, tier));
   }
-  // Enemies enter from a random corner and walk in a straight line across the field.
+  // Enemies appear just outside a random corner of the visible area and walk in a straight line
+  // across the field, so on wide or tall screens they still walk in rather than pop into view.
   makeEnemy(boss = false, tier = 0) {
     const v = randInt(100);
     const type = boss ? BOSS_TYPE : v > 95 ? ENEMY_TYPES[2] : v > 85 ? ENEMY_TYPES[1] : ENEMY_TYPES[0];
     const lives = boss ? bossLives(tier) : type.lives;
     const n = rand();
-    let x = 5, y = 5, angle = 100;
-    if (n <= 0.25) { x = this.width - 25; y = 5; angle = 215; }
-    else if (n <= 0.5) { x = this.width - 25; y = this.height - 25; angle = 285; }
-    else if (n <= 0.75) { x = 5; y = this.height - 25; angle = 30; }
+    const out = 30;
+    let x = view.x0 - out, y = view.y0 - out, angle = 100;
+    if (n <= 0.25) { x = view.x1 + out; y = view.y0 - out; angle = 215; }
+    else if (n <= 0.5) { x = view.x1 + out; y = view.y1 + out; angle = 285; }
+    else if (n <= 0.75) { x = view.x0 - out; y = view.y1 + out; angle = 30; }
     return {
       pos: { x: x + randInt(30) - 5, y: y + randInt(30) - 5 },
       angle: (angle + randInt(40)) * DEG,

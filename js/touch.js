@@ -1,6 +1,6 @@
 // Pointer input: virtual thumbsticks for touch, plus taps/clicks on on-screen buttons
 // (mouse too). Coordinates are converted to game space (W x H).
-import { W, H } from "./config.js";
+import { toWorld } from "./view.js";
 
 export const STICK_RADIUS = 80;
 const stick = () => ({ id: null, ox: 0, oy: 0, x: 0, y: 0 });
@@ -18,10 +18,7 @@ export const setHitButton = (fn) => { hitButton = fn; };
 export const setOnFirstPointer = (fn) => { onFirstPointer = fn; };
 export const takeActions = () => actions.splice(0);
 
-function toGame(e) {
-  const r = canvas.getBoundingClientRect();
-  return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
-}
+const toGame = (e) => toWorld(e.clientX, e.clientY, canvas.getBoundingClientRect());
 
 // Stick vector clipped to length 1, or null when not held.
 export function stickVector(s) {
@@ -43,7 +40,7 @@ export function initTouch(c) {
     const action = hitButton(p.x, p.y);
     if (action) { actions.push(action); return; }
     if (e.pointerType === "mouse") return;
-    const s = p.x < W / 2 ? touch.move : touch.aim;
+    const s = p.x < 640 ? touch.move : touch.aim; // left half of the world drives, right half aims
     if (s.id !== null) return;
     try { c.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
     Object.assign(s, { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y });

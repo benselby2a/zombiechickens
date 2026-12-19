@@ -1,23 +1,41 @@
 // Entry point: loading, the "tap to start" splash (browsers need a gesture before audio),
 // canvas scaling and the fixed-step loop. Exposes window.__zc for the smoke test.
-import { W, H, STEP } from "./config.js";
+import { STEP } from "./config.js";
+import { computeView, view } from "./view.js";
+import { toggleFullscreen } from "./fullscreen.js";
+import { FX } from "./fx.js";
 import { loadImage, loadAllImages } from "./assets.js";
 import { loadEffects, loadMusic, playCue, playMusic, resumeAudio } from "./audio.js";
 import { ignoreHeldKeys, setOnAnyKey, beginFrame, endFrame } from "./input.js";
 import { initTouch, setHitButton, setOnFirstPointer } from "./touch.js";
-import { G, update, hitButton, startGame } from "./game.js";
+import { G, update, hitButton, startGame, layoutButtons } from "./game.js";
 import { initRender, render } from "./render.js";
 
 const canvas = document.getElementById("game");
 let loading = true;
 let started = false;
 
+// The canvas always fills the window. The view grows past the 1280x720 world on other shapes of
+// screen (see view.js); safe areas (notches) are read from CSS env() through a hidden probe.
+const probe = document.createElement("div");
+probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+document.body.appendChild(probe);
+
 function fit() {
-  const s = Math.min(window.innerWidth / W, window.innerHeight / H);
-  canvas.style.width = `${Math.floor(W * s)}px`;
-  canvas.style.height = `${Math.floor(H * s)}px`;
+  const cs = getComputedStyle(probe);
+  const px = (v) => parseFloat(v) || 0;
+  const safe = { t: px(cs.paddingTop), r: px(cs.paddingRight), b: px(cs.paddingBottom), l: px(cs.paddingLeft) };
+  computeView(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, safe);
+  const w = Math.round(view.cssW * view.pixelRatio);
+  const h = Math.round(view.cssH * view.pixelRatio);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  layoutButtons();
 }
 window.addEventListener("resize", fit);
+window.addEventListener("orientationchange", fit);
 fit();
 
 function start() {
@@ -33,7 +51,13 @@ function start() {
 
 initRender(canvas);
 initTouch(canvas);
-setHitButton((x, y) => (started ? hitButton(x, y) : null));
+// Fullscreen has to start inside the tap/click itself, so it is handled here and not queued.
+setHitButton((x, y) => {
+  const action = started ? hitButton(x, y) : null;
+  if (action !== "fullscreen") return action;
+  toggleFullscreen();
+  return null;
+});
 setOnFirstPointer(() => start());
 setOnAnyKey(() => start());
 // iOS only unlocks audio inside touchend/click handlers.
@@ -70,4 +94,4 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 }
 
 // Test hook: run n updates synchronously, start the game, read state.
-window.__zc = { G, start, startGame, tick: (n = 1) => { for (let i = 0; i < n; i++) step(); } };
+window.__zc = { G, view, FX, start, startGame, tick: (n = 1) => { for (let i = 0; i < n; i++) step(); } };

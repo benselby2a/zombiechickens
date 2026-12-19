@@ -101,12 +101,17 @@ const server = http.createServer((req, res) => {
     const moved = await tp.evaluate(() => {
       const c = document.getElementById("game");
       const r = c.getBoundingClientRect();
-      const ev = (type, x, y) => c.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: "touch", clientX: r.left + x * r.width / 1280, clientY: r.top + y * r.height / 720, bubbles: true }));
-      const { G, tick } = window.__zc;
+      const { G, tick, view } = window.__zc;
+      const ev = (type, x, y) => c.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: "touch", clientX: r.left + (x - view.x0) * r.width / view.w, clientY: r.top + (y - view.y0) * r.height / view.h, bubbles: true }));
       const p0 = { ...G.player.pos };
       ev("pointerdown", 200, 500); ev("pointermove", 200, 420); tick(60); ev("pointerup", 200, 420);
       return Math.hypot(G.player.pos.x - p0.x, G.player.pos.y - p0.y);
     });
+    const fill = await tp.evaluate(() => {
+      const c = document.getElementById("game");
+      return { fills: c.clientWidth === innerWidth && c.clientHeight === innerHeight, extended: window.__zc.view.y0 < 0, backing: c.width > 0 };
+    });
+    if (!fill.fills || !fill.extended) fail(`canvas must fill the window and the view extend on a 4:3 screen: ${JSON.stringify(fill)}`);
     if (moved < 20) fail(`drive stick barely moved the tank (${moved.toFixed(1)}px)`);
     const swOk = await page.evaluate(async () => {
       const r = await navigator.serviceWorker.getRegistration();

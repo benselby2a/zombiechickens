@@ -18,7 +18,11 @@ Static site, no build step: GitHub Pages serves `main` from the repo root. Singl
 | `js/collision.js` | per-pixel collision maths. Pure, unit tested. |
 | `js/entities.js` | Weapon, Player, Projectile, Hutch, Level, EnemyGen, upgrade tables. Pure (textures are image keys), unit tested. |
 | `js/game.js` | all mutable state in `G`, `update()`, level flow, collisions, on-screen button rects (`buttons()`). |
-| `js/render.js` | all drawing. Reads `G`, never changes game rules. |
+| `js/view.js` | the visible area: the 1280x720 world is always fully shown, and the view grows past it to fill any window shape. UI anchors to `view.l/r/t/b`. Pure, unit tested. |
+| `js/fx.js` | effects state (particles, smoke, rings, floating text, scorch marks, lights, screen shake) and event helpers like `killFx`. Pure, unit tested. |
+| `js/render.js` | screens, HUD, buttons, the field layers. Reads `G`, never changes game rules. |
+| `js/render_fx.js` | drawing for fx.js: shadows, smoke, particles, dusk lighting, rain, vignette. |
+| `js/fullscreen.js` | fullscreen toggle (not available on iPhone Safari). |
 | `js/input.js` | keyboard (`down`, `released`) and gamepad. |
 | `js/touch.js` | touch sticks, taps and clicks become actions (`takeActions`), `isTouchUI()`. |
 | `js/audio.js` | sound cues with the original XACT volumes, mute, music loads in the background. `playCue`, `playMusic` (safe to call every update). |
@@ -34,6 +38,9 @@ Static site, no build step: GitHub Pages serves `main` from the repo root. Singl
 - A new on-screen button: add a rect in `buttons()` (game.js), handle its action in `handleActions`, draw it in `drawButtons` (render.js).
 - Tests drive the game with `window.__zc.tick(n)` rather than waiting in real time. Keep the smoke test under about 3 s.
 - Take screenshots only when a change is visual. Logic changes are covered by `npm run check`.
+
+## Screen and effects
+The canvas fills the window; never assume 1280x720 for anything at the screen edge. Use `view.x0/x1/y0/y1` for backgrounds, spawn and cleanup, and `view.l/r/t/b` for UI. Pointer input goes through `toWorld`. New effects: add an emitter to `fx.js` (with a cap in `CAPS`), call it from `game.js`, and draw it in `render_fx.js`. Dusk darkness grows with level (`drawLighting`). Rendering is scaled down on big screens (`MAX_PIXELS` in `view.js`) to stay fast on iPads.
 
 ## Gameplay additions
 Every 5th level has a boss (turkey boss art from the original, never used there): spawns mid-level, needs many hits (`bossLives`), costs a hutch 2 lives, drops a crate, worth 10 points. Mute: X key or the speaker button. Best score is saved per device.
