@@ -1,0 +1,11 @@
+{
+  "name": "zombie-chickens",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-reporter=dot test/unit/*.test.js",
+    "test:smoke": "node test/smoke.cjs",
+    "check": "npm test --silent && npm run test:smoke --silent",
+    "serve": "python3 -m http.server 8123"
+  }
+}

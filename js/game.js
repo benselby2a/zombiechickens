@@ -1,0 +1,462 @@
+// Game state and the per-update rules (BirdSwatter.cs Update and helpers). Single player.
+// All mutable state lives in G so render.js and tests can read it.
+import { W, H, STEP, DEG, rand, randInt, clamp } from "./config.js";
+import { img, mask } from "./assets.js";
+import { playCue, playMusic, musicPlaying } from "./audio.js";
+import { spriteMatrix, texturesCollide } from "./collision.js";
+import { Player, Hutch, Level, EnemyGen, Text, LEVELS, COST, prune } from "./entities.js";
+import { down, released, pad, padDown, padReleased } from "./input.js";
+import { touch, stickVector, takeActions, isTouchUI } from "./touch.js";
+
+export const G = {
+  now: 0,
+  screen: "menu", // "menu" | "game" | "over"
+  paused: false,
+  displayBorder: false,
+  currentlevel: -1,
+  crateduration: 0,
+  rest: -1,
+  fogpos: 0,
+  endtime: 0,
+  opacity: 1,
+  flash: false,
+  player: null,
+  hutches: [],
+  egen: null,
+  crates: [],
+  levels: [],
+  scrolling: [],
+  particles: [],
+  blood: [],
+  currentpickup: null, // image key of the pickup banner
+  fences: [],
+};
+
+export const LIMITS = { top: H * 0.17, bottom: H * 0.77, left: W * 0.16, right: W * 0.82 };
+const CRATES = [["life", "t_life"], ["bonuspoints", "t_ammo"], ["speedboost", "t_speedboost"], ["bang", "t_bomb"]];
+export const UPGRADE_NAMES = ["Kinetic", "Power", "Tactics"];
+
+function setupGame() {
+  G.egen = new EnemyGen();
+  G.player = new Player(W * 0.33, H / 2, [70, 130, 180]); // SteelBlue
+  G.crates = CRATES.map(([name, text], id) => ({
+    id, name, text, pos: { x: 0, y: 0 }, scale: 0.14, angle: rand() * Math.PI * 2, visible: false,
+  }));
+  G.levels = LEVELS.map(([n, s]) => new Level(n, s));
+  G.scrolling = ["t_desckinetic", "t_descpower", "t_desctactics"].map((t) => new Text(t, 0.8));
+  G.scrolling.push(new Text("t_upgradeavailable", 0.6));
+  G.fences = [
+    [W * 0.15, H / 2, "fencevert"], [W * 0.85, H / 2, "fencevert"],
+    [W * 0.32, H * 0.15, "fencehoriz"], [W * 0.32, H * 0.85, "fencehoriz"],
+    [W * 0.65, H * 0.15, "fencehoriz"], [W * 0.65, H * 0.85, "fencehoriz"],
+  ];
+  G.hutches = [[0.4, 0.4], [0.4, 0.57], [0.6, 0.4], [0.6, 0.57]].map(([x, y]) => new Hutch(W * x, H * y));
+  const hm = mask(img.hut);
+  for (const h of G.hutches) h.mat = spriteMatrix(hm.w, hm.h, h.angle, h.scale, h.pos.x, h.pos.y);
+}
+
+export function startGame() {
+  setupGame();
+  Object.assign(G, {
+    screen: "game", paused: false, displayBorder: false, blood: [], particles: [],
+    currentpickup: null, currentlevel: -1, rest: G.now + 2500,
+  });
+  playMusic("happygame");
+}
+
+export function backToMenu() {
+  G.screen = "menu";
+  G.endtime = G.now;
+  playMusic("happymenu");
+}
+
+const level = () => G.levels[G.currentlevel];
+
+// ---------------------------------------------------------------- on-screen buttons
+// Rectangles in game space, shared by render.js (drawing) and hitButton (taps/clicks).
+export function buttons() {
+  if (G.screen === "menu") return [{ action: "start", x: 0, y: 0, w: W, h: H }];
+  if (G.screen === "over") return [{ action: "menu", x: 0, y: 0, w: W, h: H }];
+  const list = [{ action: "pause", x: W / 2 - 40, y: 8, w: 80, h: 56 }];
+  if (G.paused) list.push({ action: "menu", x: W / 2 - 110, y: H / 2 + 90, w: 220, h: 64 });
+  else if (isTouchUI()) {
+    for (let i = 0; i < 3; i++) list.push({ action: `upgrade${i}`, x: W - 250, y: 80 + i * 66, w: 230, h: 56 });
+  }
+  return list;
+}
+
+export function hitButton(x, y) {
+  const b = buttons().find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+  return b ? b.action : null;
+}
+
+function handleActions() {
+  for (const a of takeActions()) {
+    if (a === "start" && G.screen === "menu") startGame();
+    else if (a === "menu" && G.screen !== "menu") backToMenu();
+    else if (a === "pause" && G.screen === "game") G.paused = !G.paused;
+    else if (a.startsWith("upgrade") && G.screen === "game" && !G.paused) buyUpgrade(Number(a.slice(7)));
+  }
+}
+
+// ---------------------------------------------------------------- player control
+function buyUpgrade(i) {
+  const p = G.player;
+  if (!p.canUpgrade(i) || !p.upgrade(i)) return;
+  playCue(["kinetic", "power", "tactics"][i]);
+  playCue("upgrade");
+  G.scrolling[i].show(G.now, 3000);
+}
+
+const KEYS = {
+  up: ["ArrowUp", "KeyW"], down: ["ArrowDown", "KeyS"], left: ["ArrowLeft", "KeyA"], right: ["ArrowRight", "KeyD"],
+  turretL: ["KeyN", "KeyQ", "Comma"], turretR: ["KeyM", "KeyE", "Period"],
+  fire: ["Space", "ShiftRight", "ShiftLeft", "KeyF", "Slash"],
+  upgrade: [["Digit1", "Numpad1"], ["Digit2", "Numpad2"], ["Digit3", "Numpad3"]],
+};
+let wasUp = false;
+let analogMoving = false;
+
+function keyboardControl(p) {
+  if (down(...KEYS.up) && !wasUp) playCue("rev");
+  wasUp = down(...KEYS.up);
+  if (down(...KEYS.up)) p.speed += 0.06;
+  if (down(...KEYS.down)) p.speed -= 0.3;
+  if (down(...KEYS.left)) { p.angle -= 0.04; p.turretAngle -= 0.04; }
+  if (down(...KEYS.right)) { p.angle += 0.04; p.turretAngle += 0.04; }
+  if (down(...KEYS.turretL)) p.turretAngle -= 0.03;
+  if (down(...KEYS.turretR)) p.turretAngle += 0.03;
+  for (let i = 0; i < 3; i++) if (released(...KEYS.upgrade[i])) buyUpgrade(i);
+  return down(...KEYS.fire);
+}
+
+// Analog input from a gamepad or the touch sticks. Move points the tank and sets its speed
+// (the original's Xbox code); letting go stops the tank. Aim points the turret.
+function analogControl(p) {
+  const gp = pad(0);
+  let move = stickVector(touch.move);
+  let aim = stickVector(touch.aim);
+  let fire = touch.aim.id !== null;
+  if (gp) {
+    const [lx = 0, ly = 0, rx = 0, ry = 0] = gp.axes;
+    if (!move && Math.hypot(lx, ly) > 0.25) move = { x: lx, y: ly };
+    if (!aim && Math.hypot(rx, ry) > 0.5) aim = { x: rx, y: ry };
+    fire = fire || (gp.buttons[7] && gp.buttons[7].value > 0.1) || padDown(0, 5);
+    [2, 3, 1].forEach((b, u) => { if (padReleased(0, b)) buyUpgrade(u); }); // X, Y, B
+  }
+  const mag = move ? Math.min(1, Math.hypot(move.x, move.y)) : 0;
+  if (mag > 0.25) {
+    const a = Math.atan2(move.x, -move.y);
+    p.turretAngle += a - p.angle;
+    p.angle = a;
+    p.speed = mag * p.maxspeed;
+    analogMoving = true;
+  } else if (analogMoving) {
+    p.speed = 0;
+    analogMoving = false;
+  }
+  if (aim && Math.hypot(aim.x, aim.y) > 0.3) p.turretAngle = Math.atan2(aim.x, -aim.y);
+  return fire;
+}
+
+function controlPlayer() {
+  const p = G.player;
+  playCue(Math.abs(p.speed) < 1 ? "tank" : "moving");
+  const fireKey = keyboardControl(p);
+  const fireAnalog = analogControl(p);
+  if ((fireKey || fireAnalog) && p.fire(G.now)) playCue(p.weapon.shootsnd);
+  p.speed = clamp(p.speed, -1, p.maxspeed);
+}
+
+// ---------------------------------------------------------------- level flow
+function manageGame() {
+  if (G.hutches.every((h) => !h.alive)) {
+    G.screen = "over";
+    G.endtime = G.now;
+    playMusic("happymenu");
+    return;
+  }
+  const lvl = level();
+  if (G.currentlevel < 0 || lvl.done) {
+    if (G.rest === -1) {
+      G.rest = G.now + 5000;
+      playCue("levelup");
+    } else if (G.rest < G.now) {
+      G.rest = -1;
+      if (G.currentlevel < G.levels.length - 1) G.currentlevel++;
+      else G.levels[G.currentlevel] = new Level(lvl.maxenemy, lvl.enemyspeed); // last level repeats
+      G.egen.setupEnemies(level().maxenemy, level().enemyspeed);
+    }
+  } else if (lvl.currentenemy < lvl.maxenemy && rand() < 0.03) {
+    const limit = clamp(randInt(Math.trunc(lvl.maxenemy / 10) + 1), 1, 200);
+    for (let i = 0; i < limit && lvl.currentenemy < lvl.maxenemy; i++) {
+      G.egen.spawnOne();
+      lvl.currentenemy++;
+    }
+  }
+}
+
+function moveAll() {
+  const p = G.player;
+  p.pos.x += Math.sin(p.angle) * p.speed;
+  p.pos.y -= Math.cos(p.angle) * p.speed;
+  p.sight.x = p.pos.x + Math.sin(p.turretAngle) * 250;
+  p.sight.y = p.pos.y - Math.cos(p.turretAngle) * 250;
+  for (const e of G.egen.enemies) {
+    if (!e || !e.alive) continue;
+    e.pos.x += Math.sin(e.angle) * e.speed;
+    e.pos.y -= Math.cos(e.angle) * e.speed;
+    const m = mask(img[e.tex]);
+    e.mat = spriteMatrix(m.w, m.h, e.angle, e.scale, e.pos.x, e.pos.y);
+  }
+  for (const s of p.projectiles) {
+    if (!s.alive) continue;
+    if (G.now - s.birthtime >= s.maxage) {
+      s.alive = false;
+      addExplosion(s.pos, 3, 10, 1000, "eggsplat");
+      continue;
+    }
+    s.pos.x += Math.sin(s.angle) * s.speed;
+    s.pos.y -= Math.cos(s.angle) * s.speed;
+    if (s.pos.y > H || s.pos.x < 0 || s.pos.x > W || s.pos.y < 0) s.alive = false;
+  }
+}
+
+function checkUpgrades() {
+  const p = G.player;
+  for (let i = 0; i < 3; i++) {
+    const was = p.upgrades[i].visible;
+    p.upgrades[i].visible = p.canUpgrade(i);
+    if (p.upgrades[i].visible && !was) {
+      playCue("upgrade 2");
+      G.scrolling[3].show(G.now, 3000);
+    }
+  }
+  for (const t of G.scrolling) if (t.deathtime < G.now) t.visible = false;
+}
+
+// ---------------------------------------------------------------- collisions
+const near = (a, b, r) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < r * r;
+const inField = (e) => !(e.pos.y > LIMITS.bottom || e.pos.x < LIMITS.left || e.pos.x > LIMITS.right || e.pos.y < LIMITS.top);
+
+function dropCrate(pos, prob) {
+  const x = randInt(100);
+  const c = G.crates[randInt(G.crates.length)];
+  if (x > 100 - prob) {
+    c.pos = { x: pos.x, y: pos.y };
+    c.visible = true;
+  }
+}
+
+function enemyKilled(e, sound, hit, crateChance) {
+  playCue(sound);
+  G.player.points++;
+  G.player.score++;
+  level().killEnemy();
+  if (inField(e)) dropCrate(hit, crateChance);
+}
+
+// Every live shell can hit one enemy per update (the original stopped at one hit per frame).
+function shellCollisions() {
+  const p = G.player;
+  const enemies = G.egen.enemies;
+  for (const s of p.projectiles) {
+    if (!s.alive) continue;
+    const sm = mask(img[s.tex]);
+    const shellMat = spriteMatrix(sm.w, sm.h, s.angle, s.scale, s.pos.x, s.pos.y);
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      if (!e || !e.alive || !near(e.pos, s.pos, 30)) continue;
+      const hit = texturesCollide(mask(img[e.tex]), e.mat, sm, shellMat);
+      if (!hit) continue;
+      const sound = G.egen.hitEnemy(i, s.dmg);
+      if (sound) {
+        enemyKilled(e, sound, hit, 15);
+        s.passthrough--;
+      } else {
+        s.alive = false;
+      }
+      if (s.passthrough <= 0) s.alive = false;
+      playCue(s.hitsnd);
+      addExplosion(hit, 5, 30, 1000, "exp");
+      addBlood(hit, "blood", 5000);
+      break;
+    }
+  }
+}
+
+// The tank squashes chicks it drives over.
+function crushCollisions(playerMat) {
+  const p = G.player;
+  const pm = mask(img.base);
+  G.egen.enemies.forEach((e, i) => {
+    if (!e || !e.alive || !e.squashable || !near(e.pos, p.pos, 70)) return;
+    const hit = texturesCollide(mask(img[e.tex]), e.mat, pm, playerMat);
+    if (!hit) return;
+    enemyKilled(e, G.egen.killEnemy(i), hit, 10);
+    playCue("squash");
+    addBlood(hit, "blood", 5000);
+  });
+}
+
+function crateCollisions(playerMat) {
+  const p = G.player;
+  const cm = mask(img.crate);
+  for (const c of G.crates) {
+    if (!c.visible || !near(c.pos, p.pos, 40)) continue;
+    const hit = texturesCollide(cm, spriteMatrix(cm.w, cm.h, c.angle, c.scale, c.pos.x, c.pos.y), mask(img.base), playerMat);
+    if (!hit) continue;
+    crateAction(c);
+    addExplosion(hit, 10, 200, 4000, "pickup");
+    G.crateduration = G.now + 5000;
+  }
+}
+
+function crateAction(c) {
+  const p = G.player;
+  playCue("pickup");
+  playCue(c.name);
+  c.visible = false;
+  G.currentpickup = c.text;
+  if (c.id === 0) for (const h of G.hutches) { if (h.alive) h.lives++; }
+  else if (c.id === 1) { p.points += 50; p.score += 50; }
+  else if (c.id === 2) p.incmax();
+  else if (c.id === 3) {
+    for (const e of G.egen.enemies) {
+      if (e && e.alive && rand() > 0.33) {
+        e.alive = false;
+        addExplosion(e.pos, 5, 20, 500, "exp");
+        addBlood(e.pos, "blood", 5000);
+        level().killEnemy();
+      }
+    }
+    addExplosion(c.pos, 3, 50, 4000, "exp");
+  }
+}
+
+// Enemies reaching a hutch cost it a life. The original offsets the enemy by (+20, -10) here.
+function hutchCollisions() {
+  const hm = mask(img.hut);
+  G.egen.enemies.forEach((e, i) => {
+    if (!e || !e.alive) return;
+    for (const h of G.hutches) {
+      if (!h.alive || !near(e.pos, h.pos, 90)) continue;
+      const m = mask(img[e.tex]);
+      const em = spriteMatrix(m.w, m.h, e.angle, e.scale, Math.trunc(e.pos.x) + 20, Math.trunc(e.pos.y) - 10);
+      const hit = texturesCollide(m, em, hm, h.mat);
+      if (!hit) continue;
+      G.egen.killEnemy(i);
+      level().killEnemy();
+      h.loseLife();
+      playCue("bang");
+      addExplosion(hit, 10, 25, 2000, "huthit");
+      return;
+    }
+  });
+}
+
+function keepPlayerInField() {
+  const p = G.player.pos;
+  G.displayBorder = true;
+  if (p.y > LIMITS.bottom) p.y--;
+  else if (p.x < LIMITS.left) p.x++;
+  else if (p.x > LIMITS.right) p.x--;
+  else if (p.y < LIMITS.top) p.y++;
+  else G.displayBorder = false;
+  if (G.displayBorder) G.player.speed = 0;
+}
+
+function removeEscapedEnemies() {
+  G.egen.enemies.forEach((e, i) => {
+    if (e && e.alive && (e.pos.y > H + 50 || e.pos.x < 0 || e.pos.x > W + 100 || e.pos.y < -30)) {
+      G.egen.killEnemy(i);
+      level().killEnemy();
+    }
+  });
+}
+
+function collisions() {
+  const p = G.player;
+  const pm = mask(img.base);
+  const playerMat = spriteMatrix(pm.w, pm.h, p.angle, p.scale, p.pos.x, p.pos.y);
+  shellCollisions();
+  crushCollisions(playerMat);
+  keepPlayerInField();
+  removeEscapedEnemies();
+  crateCollisions(playerMat);
+  hutchCollisions();
+  if (G.currentpickup && G.crateduration < G.now) G.currentpickup = null;
+}
+
+// ---------------------------------------------------------------- effects
+export function addBlood(p, tex, age) {
+  G.blood.push({ age, deathtime: G.now + age, x: p.x, y: p.y, angle: rand() * Math.PI * 2, scale: rand() * 2 + 1, tex });
+}
+
+function addExplosion(pos, n, size, maxAge, tex) {
+  for (let i = 0; i < n; i++) {
+    const d = rand() * size * 2;
+    const a = randInt(360) * DEG;
+    G.particles.push({
+      ox: pos.x, oy: pos.y, x: pos.x, y: pos.y, dx: Math.cos(a) * d, dy: Math.sin(a) * d,
+      birth: G.now, maxAge, scaling: 0.25, alpha: 1, tex, spin: rand() * Math.PI * 2,
+    });
+  }
+}
+
+// Particles decelerate to a stop at the end of their life (acceleration = -direction).
+function updateParticles() {
+  prune(G.particles, (p) => G.now - p.birth <= p.maxAge);
+  for (const p of G.particles) {
+    const r = (G.now - p.birth) / p.maxAge;
+    const k = r - 0.5 * r * r;
+    p.x = p.ox + p.dx * k;
+    p.y = p.oy + p.dy * k;
+    p.alpha = 1 - r;
+    p.scaling = (50 + Math.hypot(p.dx, p.dy) * k) / 200;
+  }
+}
+
+function updateFog() {
+  if (G.opacity <= 0.4) G.fogpos = 0;
+  else G.fogpos += 0.25;
+}
+
+// ---------------------------------------------------------------- main update
+export function update() {
+  G.now += STEP;
+  handleActions();
+  if (released("Escape") || padReleased(0, 8)) {
+    if (G.screen !== "menu") backToMenu();
+  }
+  if (rand() > 0.999) {
+    G.flash = true;
+    playCue("thunder");
+  }
+  // Fade the field in and out around level changes (OPACITY in the original).
+  G.opacity = G.screen === "game" ? Math.abs(1 - (G.rest - G.now) / 2500) + 0.3 : G.opacity;
+
+  if (G.screen !== "game") {
+    updateFog();
+    if (!musicPlaying()) playMusic("happymenu");
+    const go = released("Enter", "Space") || padReleased(0, 9) || padReleased(0, 0);
+    if (go) G.screen === "menu" ? startGame() : backToMenu();
+    if (rand() < 0.05) addBlood({ x: rand() * W, y: rand() * H }, "blood", 5000);
+  } else {
+    if (released("KeyP") || padReleased(0, 9)) G.paused = !G.paused;
+    if (!G.paused) {
+      controlPlayer();
+      manageGame();
+      moveAll();
+      updateFog();
+      checkUpgrades();
+      collisions();
+      updateParticles();
+      playCue("rain");
+      if (rand() < 0.5) addBlood({ x: rand() * W, y: rand() * H }, "rain", 1000);
+    }
+  }
+  prune(G.blood, (b) => b.deathtime >= G.now);
+}
+
+export { COST };

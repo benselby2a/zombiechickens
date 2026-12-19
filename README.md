@@ -1,3 +1,19 @@
 # Zombie Chickens
 
-A browser port of an old game, hosted on GitHub Pages.
+Protect the hutches from waves of zombie chickens in a tank that fires eggs. This is a browser port of an old XNA game (original source in `Old Zombie Chickens/`).
+
+**Play:** enable GitHub Pages (Settings → Pages → Deploy from branch → `main`, `/ (root)`), then open the Pages URL.
+
+## Controls
+- **Keyboard:** arrow keys or WASD to drive, Space to fire, N/M or Q/E to turn the turret, 1/2/3 to upgrade, P to pause, Esc for the menu.
+- **iPhone / iPad:** hold the device sideways. The left thumbstick drives, and the right thumbstick aims (hold it to fire). Tap the orange upgrade buttons, and use II to pause.
+- **Gamepad:** left stick to drive, right stick to aim, RT to fire, X/Y/B to upgrade, Start to pause.
+
+## Development
+```bash
+npm run serve        # http://localhost:8123
+npm run check        # unit + smoke tests (~2 s)
+```
+The smoke test needs Playwright with Chromium (`npm i -D playwright && npx playwright install chromium`). See `CLAUDE.md` for the code layout.
+
+Credits: coding by Ben Selby, sound effects by Tareq and Owen, textures by Owen.

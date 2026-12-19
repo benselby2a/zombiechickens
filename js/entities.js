@@ -1,0 +1,267 @@
+// Game objects and their rules (Tank.cs, EnemyGen.cs, Structs.cs). Pure logic, no DOM:
+// textures are referenced by image key (see assets.js) so this module runs in Node tests.
+import { SCALE, DEG, W, H, rand, randInt, half } from "./config.js";
+
+export const COST = [0, 10, 20, 40, 80, 160, 320, 640, 1000];
+export const MAX_UPGRADE = 8;
+
+export class Weapon {
+  constructor() {
+    this.tex = "egg";
+    this.speed = 6;
+    this.scale = 0.3 * SCALE;
+    this.passthrough = 0;
+    this.maxrounds = 1;
+    this.maxage = 1500;
+    this.dmg = 1;
+    this.shootsnd = "gun2";
+    this.hitsnd = "squash";
+    this.spread = 1;
+    this.level_kinetic = 1;
+    this.level_power = 1;
+    this.level_tactics = 1;
+  }
+  // Each upgrade returns false when already at the maximum level.
+  incKinetic() {
+    if (this.level_kinetic >= MAX_UPGRADE) return false;
+    switch (++this.level_kinetic) {
+      case 2: this.speed = 7; break;
+      case 3: this.passthrough = 2; break;
+      case 4: this.passthrough = 3; break;
+      case 5: this.speed = 9; break;
+      case 6: this.passthrough = 4; break;
+      case 7: this.speed = 12; break;
+      case 8: this.passthrough = 5; break;
+    }
+    return true;
+  }
+  incPower() {
+    if (this.level_power >= MAX_UPGRADE) return false;
+    switch (++this.level_power) {
+      case 2: this.maxrounds = 3; break;
+      case 3: this.scale = 0.4 * SCALE; break;
+      case 4: this.maxrounds = 6; break;
+      case 5: this.scale = 0.6 * SCALE; break;
+      case 6: this.maxrounds = 9; break;
+      case 7: this.scale = 0.9 * SCALE; break;
+      case 8: this.maxrounds = 12; break;
+    }
+    return true;
+  }
+  incTactics() {
+    if (this.level_tactics >= MAX_UPGRADE) return false;
+    switch (++this.level_tactics) {
+      case 2: this.spread = 3; break;
+      case 3: this.dmg = 2; break;
+      case 4: this.dmg = 3; break;
+      case 5: this.spread = 5; break;
+      case 6: this.dmg = 4; break;
+      case 7: this.spread = 7; break;
+      case 8: this.dmg = 5; break;
+    }
+    return true;
+  }
+  levels() {
+    return [this.level_kinetic, this.level_power, this.level_tactics];
+  }
+}
+
+export class Projectile {
+  constructor(w) {
+    this.alive = false;
+    this.pos = { x: 0, y: 0 };
+    this.angle = 0;
+    this.birthtime = 0;
+    this.passthrough = w.passthrough;
+    this.tex = w.tex;
+    this.speed = w.speed;
+    this.scale = w.scale * SCALE; // the original applies SCALE twice to shells
+    this.maxage = w.maxage;
+    this.hitsnd = w.hitsnd;
+    this.dmg = w.dmg;
+  }
+}
+
+// An on-screen text image that can be shown for a while (Text in Structs.cs).
+export class Text {
+  constructor(tex, scale) {
+    this.visible = false;
+    this.tex = tex;
+    this.scale = scale;
+    this.age = 0;
+    this.deathtime = 0;
+  }
+  show(now, ms) {
+    this.visible = true;
+    this.age = ms;
+    this.deathtime = now + ms;
+  }
+}
+
+export class Player {
+  constructor(x, y, colour) {
+    this.pos = { x, y };
+    this.angle = rand();
+    this.turretAngle = this.angle;
+    this.scale = 0.8 * SCALE;
+    this.speed = 0.2;
+    this.maxspeed = 2;
+    this.colour = colour; // [r, g, b] 0..255, multiplied into the tank sprite
+    this.css = `rgb(${colour.join(",")})`;
+    this.score = 0;
+    this.points = 0;
+    this.weapon = new Weapon();
+    this.projectiles = Array.from({ length: 200 }, () => new Projectile(this.weapon));
+    this.upgrades = ["t_kineticupgrade", "t_powerupgrade", "t_tacticsupgrade"].map((t) => new Text(t, 0.6));
+    this.sight = { x, y };
+  }
+  // Upgrading replaces every shell (in flight ones too), as in the original.
+  restock() {
+    for (let i = 0; i < this.projectiles.length; i++) this.projectiles[i] = new Projectile(this.weapon);
+  }
+  // i: 0 kinetic, 1 power, 2 tactics. Returns true and charges points if bought.
+  upgrade(i) {
+    const w = this.weapon;
+    const ok = i === 0 ? w.incKinetic() : i === 1 ? w.incPower() : w.incTactics();
+    this.restock();
+    if (ok) this.points -= COST[w.levels()[i] - 1];
+    return ok;
+  }
+  canUpgrade(i) {
+    const lv = this.weapon.levels()[i];
+    return lv < MAX_UPGRADE && COST[lv] <= this.points; // original used <, needing one point more than the cost
+  }
+  incmax() {
+    if (this.maxspeed < 8 && this.weapon.speed > this.maxspeed) this.maxspeed++;
+  }
+  shellAngle(j) {
+    const shell = j + 1;
+    const mid = half(this.weapon.spread + 1);
+    if (shell === mid) return this.turretAngle;
+    if (shell > mid) return this.turretAngle + 4 * DEG * (shell - mid);
+    return this.turretAngle - 4 * DEG * (mid - shell);
+  }
+  // Launches at most one shell per call. The (int)now % 3 check is the original's fire-rate limit.
+  fire(now) {
+    if (Math.trunc(now) % 3 !== 0) return false;
+    const w = this.weapon;
+    for (let i = 0; i < w.maxrounds; i += w.spread) {
+      for (let j = 0; j < w.spread; j++) {
+        const p = this.projectiles[i + j];
+        if (!p.alive) {
+          p.angle = this.shellAngle(j);
+          p.pos.x = this.pos.x + Math.sin(p.angle) * 6;
+          p.pos.y = this.pos.y - Math.cos(p.angle) * 6;
+          p.birthtime = now;
+          p.alive = true;
+          p.passthrough = w.passthrough;
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+}
+
+export class Hutch {
+  constructor(x, y) {
+    this.pos = { x, y };
+    this.lives = 4;
+    this.alive = true;
+    this.scale = SCALE;
+    this.angle = 0;
+  }
+  loseLife() {
+    if (--this.lives <= 0) this.alive = false;
+  }
+}
+
+export class Level {
+  constructor(maxenemy, enemyspeed) {
+    this.maxenemy = maxenemy;
+    this.enemyspeed = enemyspeed;
+    this.currentenemy = 0;
+    this.kills = 0;
+  }
+  killEnemy() {
+    if (this.maxenemy > 0) this.kills++;
+  }
+  get done() {
+    return this.kills >= this.maxenemy;
+  }
+}
+
+// [enemy count, max extra speed] per level.
+export const LEVELS = [
+  [3, 0.2], [5, 0.4], [7, 0.5], [10, 0.6], [14, 0.6], [20, 0.6], [25, 0.7], [30, 0.7], [40, 0.8],
+  [50, 0.85], [65, 0.9], [70, 1], [80, 1.2], [90, 1.3], [120, 1.4], [150, 1.6], [200, 1.8],
+  [250, 1.9], [300, 2], [350, 2.1], [400, 2.2], [450, 2.4], [500, 2.6], [550, 3], [600, 3.3],
+  [650, 3.9], [700, 4.1],
+];
+
+const DEATH_SOUNDS = ["c0", "c2", "c3", "c4", "c5", "t0", "t1"];
+export const ENEMY_TYPES = [
+  { tex: "chick", scale: 0.3 * SCALE, squash: true, lives: 1 },
+  { tex: "chicken", scale: 0.6 * SCALE, squash: false, lives: 2 },
+  { tex: "turkey", scale: 0.6 * SCALE, squash: false, lives: 6 },
+];
+
+export class EnemyGen {
+  constructor() {
+    this.enemies = [null];
+    this.width = W - 50;
+    this.height = H;
+    this.speed = 0.5;
+  }
+  setupEnemies(num, s) {
+    const temp = new Array(num).fill(null);
+    if (num >= this.enemies.length) this.enemies.forEach((e, i) => { temp[i] = e; });
+    this.enemies = temp;
+    this.speed = s;
+  }
+  spawnOne() {
+    const i = this.enemies.findIndex((e) => !e || !e.alive);
+    if (i >= 0) this.enemies[i] = this.makeEnemy();
+  }
+  // Enemies enter from a random corner and walk in a straight line across the field.
+  makeEnemy() {
+    const v = randInt(100);
+    const type = v > 95 ? ENEMY_TYPES[2] : v > 85 ? ENEMY_TYPES[1] : ENEMY_TYPES[0];
+    const n = rand();
+    let x = 5, y = 5, angle = 100;
+    if (n <= 0.25) { x = this.width - 25; y = 5; angle = 215; }
+    else if (n <= 0.5) { x = this.width - 25; y = this.height - 25; angle = 285; }
+    else if (n <= 0.75) { x = 5; y = this.height - 25; angle = 30; }
+    return {
+      pos: { x: x + randInt(30) - 5, y: y + randInt(30) - 5 },
+      angle: (angle + randInt(40)) * DEG,
+      speed: rand() * this.speed + 0.1,
+      alive: true,
+      tex: type.tex,
+      scale: type.scale,
+      squashable: type.squash,
+      lives: type.lives,
+      deathNoise: DEATH_SOUNDS[randInt(DEATH_SOUNDS.length)],
+      mat: null, // collision matrix, refreshed each update
+    };
+  }
+  killEnemy(i) {
+    this.enemies[i].alive = false;
+    return this.enemies[i].deathNoise;
+  }
+  // Returns the death sound if the hit killed it, otherwise null.
+  hitEnemy(i, dmg) {
+    this.enemies[i].lives -= dmg;
+    return this.enemies[i].lives <= 0 ? this.killEnemy(i) : null;
+  }
+  killAll() {
+    for (const e of this.enemies) if (e) e.alive = false;
+  }
+}
+
+// Removes items failing keep() in place (no new array each frame).
+export function prune(arr, keep) {
+  let j = 0;
+  for (let i = 0; i < arr.length; i++) if (keep(arr[i])) arr[j++] = arr[i];
+  arr.length = j;
+}
