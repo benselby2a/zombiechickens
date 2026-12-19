@@ -469,13 +469,21 @@ function drawHud() {
 }
 
 // Level number and kill progress (a red notch marks where the boss arrives on boss levels).
+// Which level the screen should be talking about. Between levels (and before level 1) the pop-up
+// announces the NEXT level, so the header must say the same thing, not the one just finished.
+function levelShown() {
+  const upcoming = G.rest > 0;
+  const idx = Math.max(0, G.currentlevel + (upcoming ? 1 : 0));
+  return { number: idx + 1, lvl: G.levels[Math.min(idx, G.levels.length - 1)], upcoming };
+}
+
 function drawLevelBar() {
-  if (G.currentlevel < 0) return;
-  const lvl = G.levels[G.currentlevel];
+  const { number, lvl, upcoming } = levelShown();
   const bw = 320, x = W / 2 - bw / 2, y = view.t + 36;
-  text(`LEVEL ${G.currentlevel + 1}${lvl.bossAt >= 0 ? "  -  BOSS LEVEL" : ""}`, W / 2, view.t + 8, lvl.bossAt >= 0 ? "#ff6040" : "#ffd040", { font: `bold 20px ${FONT}`, align: "center", stroke: "rgba(60,30,0,0.9)" });
+  const kills = upcoming ? 0 : Math.min(lvl.kills, lvl.maxenemy);
+  text(`LEVEL ${number}${lvl.bossAt >= 0 ? "  -  BOSS LEVEL" : ""}`, W / 2, view.t + 8, lvl.bossAt >= 0 ? "#ff6040" : "#ffd040", { font: `bold 20px ${FONT}`, align: "center", stroke: "rgba(60,30,0,0.9)" });
   roundRect(x - 3, y - 3, bw + 6, 16, 8, "rgba(0,0,0,0.6)");
-  roundRect(x, y, Math.max(8, (bw * Math.min(lvl.kills, lvl.maxenemy)) / lvl.maxenemy), 10, 5, "#6fd16f");
+  roundRect(x, y, Math.max(8, (bw * kills) / lvl.maxenemy), 10, 5, "#6fd16f");
   if (lvl.bossAt >= 0) {
     ctx.fillStyle = "#ff3030";
     ctx.fillRect(x + bw * (lvl.bossAt / lvl.maxenemy) - 2, y - 5, 4, 20);
@@ -491,9 +499,9 @@ function drawOverlay() {
   if (G.rest > 0) {
     const a = (G.rest - now) / 5000;
     // Same gold, bold, outlined style as the HUD level label and the LEVEL COMPLETE banner.
-    const next = G.levels[Math.min(G.currentlevel + 1, G.levels.length - 1)];
-    text(`LEVEL ${G.currentlevel + 2}`, W / 2, H * 0.62, "#ffd040", { font: `bold 96px ${FONT}`, align: "center", alpha: a, stroke: "rgba(60,30,0,0.9)" });
-    const nextTheme = themeFor(G.currentlevel + 1, next.bossAt >= 0);
+    const { number, lvl: next } = levelShown();
+    text(`LEVEL ${number}`, W / 2, H * 0.62, "#ffd040", { font: `bold 96px ${FONT}`, align: "center", alpha: a, stroke: "rgba(60,30,0,0.9)" });
+    const nextTheme = themeFor(number - 1, next.bossAt >= 0);
     if (next.bossAt >= 0) text("BOSS LEVEL", W / 2, H * 0.62 + 104, "#ff6040", { font: `bold 44px ${FONT}`, align: "center", alpha: a, stroke: "rgba(40,0,0,0.9)" });
     text(nextTheme.name, W / 2, H * 0.62 + (next.bossAt >= 0 ? 160 : 108), "#dfe8ff", { font: `bold 28px ${FONT}`, align: "center", alpha: a * 0.9, stroke: "rgba(0,0,20,0.8)" });
   }

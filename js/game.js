@@ -2,7 +2,7 @@
 // All mutable state lives in G so render.js and tests can read it.
 import { W, H, STEP, DEG, rand, randInt, clamp } from "./config.js";
 import { img, mask } from "./assets.js";
-import { playCue, playMusic, toggleMute, playHaunt, nudgeVolume } from "./audio.js";
+import { playCue, playMusic, toggleMute, playHaunt, nudgeVolume, setLoops } from "./audio.js";
 import { load, save } from "./storage.js";
 import { spriteMatrix, texturesCollide } from "./collision.js";
 import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune } from "./entities.js";
@@ -181,8 +181,8 @@ function updateIntro() {
   const f = G.introFrame;
   const t = f / FPS - PRE; // scene time: negative during the story text
   for (const name of eventsAt(f)) INTRO_EVENTS[name]();
-  if (t < T.title) playCue("rain");
-  if (t > T.tankIn0) playCue(t < T.tankIn1 ? "moving" : "tank");
+  if (t < T.title) loopsWant.push("rain");
+  if (t > T.tankIn0) loopsWant.push(t < T.tankIn1 ? "moving" : "tank");
   if (t >= T.title) { fx.emberFx(); playMusic("happymenu"); }
   G.introFlash = G.introFlash < 0.02 ? 0 : G.introFlash * 0.9;
   if (++G.introFrame >= FRAMES) skipIntro();
@@ -326,7 +326,7 @@ function analogControl(p) {
 
 function controlPlayer() {
   const p = G.player;
-  playCue(Math.abs(p.speed) < 1 ? "tank" : "moving");
+  loopsWant.push(Math.abs(p.speed) < 1 ? "tank" : "moving");
   const fireKey = keyboardControl(p);
   const fireAnalog = analogControl(p);
   if ((fireKey || fireAnalog) && p.fire(G.now)) {
@@ -643,9 +643,13 @@ function updateFog() {
   else G.fogpos += 0.25;
 }
 
+// Looping sounds wanted this update (engine from the intro and the player's controls, rain).
+let loopsWant = [];
+
 // ---------------------------------------------------------------- main update
 export function update() {
   G.now += STEP;
+  loopsWant = [];
   G.frame++;
   layoutButtons(); // touch mode changes the button sizes
   handleActions();
@@ -698,11 +702,12 @@ export function update() {
       checkUpgrades();
       collisions();
       updateParticles();
-      playCue("rain");
+      loopsWant.push("rain");
       if (rand() < 0.5) addBlood({ x: view.x0 + rand() * view.w, y: view.y0 + rand() * view.h }, "rain", 1000);
     }
   }
   prune(G.blood, (b) => b.deathtime >= G.now);
+  setLoops(loopsWant); // empty whenever nothing asks: menus, pause, game over
 }
 
 export { COST };

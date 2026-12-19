@@ -10,7 +10,7 @@ const CUES = {
   happymenu: { file: "happymenu", vol: -20, loop: true },
   rev: { file: "rev", vol: -1100, single: true },
   moving: { file: "moving", vol: -2100, single: true },
-  tank: { file: "tank", vol: -1250, single: true },
+  tank: { file: "tank", vol: -1650, single: true }, // idle loop, see setEngine
   rain: { file: "rain", vol: -1040, single: true },
   kinetic: { file: "v_kinetic", vol: 220 },
   life: { file: "v_life", vol: 240 },
@@ -199,4 +199,64 @@ export function playHaunt() {
       out.gain.linearRampToValueAtTime(0.0001, t + 0.25);
     },
   };
+}
+
+
+// ---------------------------------------------------------------- engine loop
+// The idle and driving engine sounds are short clips. Played one after another they click and leave
+// gaps, so each is turned into a seamless loop (its tail is cross-faded into its head) and kept
+// running, with gains fading between idling, driving and silence.
+const loopBuffers = {};
+function loopable(name) {
+  if (loopBuffers[name]) return loopBuffers[name];
+  const src = buffers[CUES[name].file];
+  if (!src) return null;
+  const fade = Math.floor(src.sampleRate * 0.09);
+  const len = src.length - fade;
+  const out = ctx.createBuffer(src.numberOfChannels, len, src.sampleRate);
+  for (let c = 0; c < src.numberOfChannels; c++) {
+    const a = src.getChannelData(c), o = out.getChannelData(c);
+    o.set(a.subarray(0, len));
+    for (let i = 0; i < fade; i++) { // equal-power blend of the tail into the head
+      const k = i / fade;
+      o[i] = a[i] * Math.sin(k * Math.PI / 2) + a[len + i] * Math.cos(k * Math.PI / 2);
+    }
+  }
+  return (loopBuffers[name] = out);
+}
+
+const engines = {};
+function engineLoop(name) {
+  if (engines[name]) return engines[name];
+  const buf = loopable(name);
+  if (!buf) return null;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  src.connect(gain).connect(master);
+  src.start();
+  return (engines[name] = { src, gain });
+}
+
+// names: the looping cues that should be audible right now ("tank" idling, "moving" driving, "rain"),
+// anything else fades out and stops. Safe to call every update.
+export function setLoops(names) {
+  if (!ctx) return;
+  for (const name of ["tank", "moving", "rain"]) {
+    const on = names.includes(name);
+    let l = engines[name];
+    if (!on && !l) continue;
+    if (on) l = engineLoop(name);
+    if (!l) continue; // its file has not loaded yet
+    const target = on ? Math.pow(10, CUES[name].vol / 2000) : 0;
+    l.gain.gain.setTargetAtTime(target, ctx.currentTime, 0.1);
+    if (!on && !l.stopping) { // let it fade out, then stop it so a silent loop is not left running
+      l.stopping = setTimeout(() => {
+        if (engines[name] === l && l.gain.gain.value < 0.001) { try { l.src.stop(); } catch (e) { /* stopped */ } delete engines[name]; }
+        else l.stopping = null;
+      }, 700);
+    } else if (on && l.stopping) { clearTimeout(l.stopping); l.stopping = null; }
+  }
 }
