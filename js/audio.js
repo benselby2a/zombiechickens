@@ -296,27 +296,3 @@ export function setLoops(names) {
     } else if (on && l.stopping) { clearTimeout(l.stopping); l.stopping = null; }
   }
 }
-
-// Warning horn for an incoming surge: two low brassy blasts (synthesised).
-export function playHorn() {
-  if (!ctx) return;
-  resumeAudio();
-  const t0 = ctx.currentTime;
-  const out = ctx.createGain();
-  out.connect(master);
-  const lp = ctx.createBiquadFilter();
-  lp.type = "lowpass"; lp.frequency.value = 700;
-  lp.connect(out);
-  out.gain.setValueAtTime(0.0001, t0);
-  for (const s of [0, 0.55]) {
-    out.gain.linearRampToValueAtTime(0.0001, t0 + s);
-    out.gain.linearRampToValueAtTime(0.3, t0 + s + 0.06);
-    out.gain.linearRampToValueAtTime(0.22, t0 + s + 0.4);
-    out.gain.linearRampToValueAtTime(0.0001, t0 + s + 0.5);
-  }
-  for (const f of [110, 110.7, 165]) {
-    const o = ctx.createOscillator();
-    o.type = "sawtooth"; o.frequency.value = f;
-    o.connect(lp); o.start(t0); o.stop(t0 + 1.2);
-  }
-}

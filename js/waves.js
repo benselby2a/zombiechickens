@@ -1,6 +1,6 @@
 // Pacing inside a level (pure: no DOM, unit tested). A level's enemies come as a timeline of
 // groups: small CALM trickles from random corners, and SURGES that all pour in from one corner
-// (two from level 10) after a warning horn. The total always equals the level's enemy count.
+// (two from level 10) after a warning. The total always equals the level's enemy count.
 
 const SURGE_SHARE = 0.6; // fraction of a level's enemies that arrive in surges
 const SURGE_CAP = 40; // no surge bigger than this (the rest trickles in)

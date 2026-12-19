@@ -2,7 +2,7 @@
 // All mutable state lives in G so render.js and tests can read it.
 import { W, H, STEP, DEG, rand, randInt, clamp } from "./config.js";
 import { img, mask } from "./assets.js";
-import { playCue, playMusic, toggleMute, playHaunt, nudgeVolume, setLoops, playHorn } from "./audio.js";
+import { playCue, playMusic, toggleMute, playHaunt, nudgeVolume, setLoops } from "./audio.js";
 import { load, save } from "./storage.js";
 import { spriteMatrix, texturesCollide } from "./collision.js";
 import { planWaves } from "./waves.js";
@@ -23,7 +23,7 @@ export const G = {
   combo: 0, // kills in quick succession (display only)
   comboAt: 0,
   waveFor: null, waves: [], waveI: 0, waveLeft: -1, waveAt: 0, // this level's spawn timeline (js/waves.js) and where it is
-  warn: null, hornFor: -1, // corners about to surge (drives the warning glow) and the wave the horn sounded for
+  warn: null, // corners about to surge (drives the warning glow and text)
   freeze: 0, // frames of hit-stop left: the simulation holds still for a moment on a big hit
   hurtAt: -1e9, // when a hutch last took damage (red edge pulse)
   clearAt: -1e9, // when the last level was cleared (banner)
@@ -394,7 +394,6 @@ function startWaves(lvl) {
   G.waveLeft = -1;
   G.waveAt = G.now + 1500;
   G.warn = null;
-  G.hornFor = -1;
 }
 
 // Walks the level's timeline: a calm group trickles out in chunks, a surge arrives all at once
@@ -409,7 +408,6 @@ function spawnWaves(lvl) {
     if (G.waveAt > G.now + 1500 && !G.egen.enemies.some((e) => e && e.alive)) G.waveAt = G.now + 1500; // field is clear: no dead time
     if (w.kind === "surge" && G.now >= G.waveAt - 1500) {
       G.warn = w.corners;
-      if (G.hornFor !== G.waveI) { G.hornFor = G.waveI; playHorn(); }
     }
     if (G.now < G.waveAt) return;
     G.waveLeft = w.count;
