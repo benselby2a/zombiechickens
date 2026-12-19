@@ -74,20 +74,21 @@ function stampSprite() {
 
 // Title image with the stamp across its lower right. stampAge < 0: no stamp yet. Used for the
 // intro (stamp animates in) and the menu (pass a large age: already stamped).
-export function drawTitle(cx, cy, scale, alpha = 1, stampAge = Infinity) {
+export function drawTitle(cx, cy, scale, alpha = 1, stampAge = Infinity, subtle = false) {
   blit(img.t_zombiechickens, cx, cy, scale, alpha);
   if (stampAge < 0) return;
   const slam = clamp01(stampAge / 0.12); // 0 -> 1 while it drops on
   const squash = stampAge > 0.12 ? 1 - 0.05 * Math.sin(clamp01((stampAge - 0.12) / 0.2) * Math.PI) : 1;
   const k = (1 + (1 - slam) * (1 - slam) * 2.4) * squash;
-  const p = stampPos(cx, cy, scale);
+  const p = subtle ? { x: cx + 150 * scale, y: cy + 30 * scale } : stampPos(cx, cy, scale);
+  const size = subtle ? 0.6 : 1; // the menu keeps a smaller, fainter stamp
   ctx.save();
-  ctx.globalAlpha = clamp01(stampAge / 0.05) * 0.94 * clamp01(alpha * 2);
+  ctx.globalAlpha = clamp01(stampAge / 0.05) * (subtle ? 0.45 : 0.94) * clamp01(alpha * 2);
   ctx.translate(p.x, p.y);
   ctx.rotate(-0.13 + (1 - slam) * 0.5);
-  ctx.scale(0.5 * scale * k, 0.5 * scale * k);
+  ctx.scale(0.5 * scale * k * size, 0.5 * scale * k * size);
   ctx.shadowColor = "rgba(0,0,0,0.6)";
-  ctx.shadowBlur = 14;
+  ctx.shadowBlur = subtle ? 6 : 14;
   ctx.drawImage(stampSprite(), -300, -100);
   ctx.restore();
 }

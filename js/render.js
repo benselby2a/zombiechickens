@@ -101,7 +101,7 @@ function controlsPanel(lines, y) {
 function drawMenu() {
   drawGrowingCreature(img.chicken);
   const pulse = 1.8 * (1 + 0.02 * Math.sin(G.now / 400));
-  drawTitle(W / 2, 130, pulse);
+  drawTitle(W / 2, 130, pulse, 1, Infinity, true);
   if (isTouchUI()) {
     text("TAP ANYWHERE TO BEGIN!", W / 2, 245, "#ffe0a0", { font: `56px ${FONT}`, align: "center" });
   } else {
