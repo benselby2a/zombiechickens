@@ -14,7 +14,6 @@ cp "$SRC/tex/crate.jpg" "$OUT/img/crate.jpg"
 for f in 0 1 2 3 4 5 6 7 8 9 ammo bomb coop desckinetic descpower desctactics gameover kills kineticupgrade level levelstat life paused powerupgrade pressenter solo speedboost tacticsupgrade underline upgradeavailable zombiechickens; do
   cp "$SRC/text/$f.png" "$OUT/img/t_$f.png"
 done
-cp "$SRC/favicon.ico" favicon.ico
 
 # Sounds: everything to MP3 (AIFF isn't playable in most browsers).
 enc() { ffmpeg -loglevel error -y -i "$1" -ac "$3" -b:a "$4" "$OUT/snd/$2.mp3"; }
@@ -35,4 +34,8 @@ for name, size in (("icon-192", 192), ("icon-512", 512), ("apple-touch-icon", 18
     scaled = logo.resize((inner, inner), Image.LANCZOS)
     canvas.paste(scaled, ((size - inner) // 2,) * 2, scaled)
     canvas.convert("RGB").save(f"assets/{name}.png")
+    if name == "icon-192":
+        for px in (32, 48):
+            canvas.resize((px, px), Image.LANCZOS).save(f"assets/favicon-{px}.png")
+        canvas.save("favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
 PY

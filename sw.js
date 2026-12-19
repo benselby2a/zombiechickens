@@ -3,7 +3,7 @@
 // fallback). assets/ are cache-first. CACHE changes whenever an asset changes.
 // The block between the markers is generated: run `npm run sw` after adding or changing files.
 // PRECACHE-START
-const CACHE = "zc-33e655b29e";
+const CACHE = "zc-b861fe5537";
 const PRECACHE = [
   "./",
   "index.html",
@@ -20,6 +20,7 @@ const PRECACHE = [
   "js/input.js",
   "js/intro.js",
   "js/main.js",
+  "js/progress.js",
   "js/render.js",
   "js/render_fx.js",
   "js/render_intro.js",
@@ -27,6 +28,8 @@ const PRECACHE = [
   "js/touch.js",
   "js/view.js",
   "assets/apple-touch-icon.png",
+  "assets/favicon-32.png",
+  "assets/favicon-48.png",
   "assets/font/comicneue.woff2",
   "assets/icon-192.png",
   "assets/icon-512.png",
