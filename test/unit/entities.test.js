@@ -88,3 +88,18 @@ test("hutch loses several lives at once and dies at zero", () => {
   h.loseLife(2);
   assert.equal(h.alive, false);
 });
+
+test("the tank is kept inside the fence pen at any heading", async () => {
+  const { PEN, clampToPen, Player } = await import("../../js/entities.js");
+  const p = new Player(640, 360, [1, 2, 3]);
+  for (const a of [0, 0.7, 1.57, 2.4, 3.14]) {
+    for (const [x, y] of [[-500, -500], [3000, 3000], [-500, 3000], [3000, -500]]) {
+      p.angle = a; p.pos = { x, y };
+      clampToPen(p);
+      assert.ok(p.pos.x > PEN.l && p.pos.x < PEN.r && p.pos.y > PEN.t && p.pos.y < PEN.b);
+    }
+  }
+  p.angle = 0.3; p.pos = { x: 640, y: 360 };
+  clampToPen(p);
+  assert.deepEqual(p.pos, { x: 640, y: 360 });
+});

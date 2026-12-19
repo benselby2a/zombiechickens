@@ -95,13 +95,12 @@ function backdrop() {
 
 function controlsPanel(lines, y) {
   const h = lines.length * 28 + 20;
-  roundRect(W / 2 - 560, y, 1120, h, 14, "rgba(0,0,0,0.6)", "rgba(255,190,90,0.6)");
+  panel(W / 2 - 560, y, 1120, h);
   lines.forEach((l, i) => text(l, W / 2, y + 12 + i * 28, i === 0 ? "#ffc864" : "white", { align: "center", font: `21px ${FONT}` }));
 }
 
 // ---------------------------------------------------------------- screens
 function drawMenu() {
-  drawGrowingCreature(img.chicken);
   const pulse = 1.8 * (1 + 0.02 * Math.sin(G.now / 400));
   drawTitle(W / 2, 130, pulse, 1, Infinity, true);
   if (savedProgress()) {
@@ -116,7 +115,7 @@ function drawMenu() {
     ? ["HOW TO PLAY (TOUCH)",
       "Left thumb: drag the DRIVE stick to steer and move the tank",
       "Right thumb: drag the AIM & FIRE stick to aim; hold it down to keep firing",
-      "Tap the upgrade buttons (top right) when they light up.  II (top right) = pause",
+      "Tap the upgrade buttons (under your score, left) when they light up.  II (top right) = pause",
       goal]
     : ["HOW TO PLAY (KEYBOARD)",
       "Drive: ARROW KEYS or W A S D      Fire: SPACE      Turn turret: N / M or Q / E",
@@ -141,6 +140,58 @@ function drawMenu() {
   const when = new Date(VERSION.time).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   text(`v${VERSION.build} (after ${VERSION.base})  ${when}`, view.l + 14, view.b - 24, "rgba(255,255,255,0.45)", { font: `14px ${FONT}`, shadow: false });
   text("Coding: Ben Selby, Sound Effects: Tareq + Owen, Textures: Owen", W / 2, view.b - 34, "#ff6060", { align: "center" });
+}
+
+// The menu sits in the game's own world: the dusk field with its hutches, an idling tank and
+// zombie chickens wandering past, under rain, fog and the same lighting.
+const WANDERERS = [
+  { tex: "chicken", y: 0.12, v: 34, k: 0 }, { tex: "chick", y: 0.9, v: 52, k: 1.7 }, { tex: "chicken", y: 0.78, v: -30, k: 3.1 },
+  { tex: "chick", y: 0.28, v: -58, k: 4.4 }, { tex: "chicken", y: 0.5, v: 26, k: 5.2 }, { tex: "chick", y: 0.62, v: 44, k: 6.0 },
+];
+function drawWanderers() {
+  const span = view.w + 240;
+  WANDERERS.forEach((c, i) => {
+    const t = G.now / 1000;
+    const off = (((c.v * t + i * 331) % span) + span) % span;
+    const x = c.v > 0 ? view.x0 - 120 + off : view.x1 + 120 - off;
+    const y = view.y0 + c.y * view.h;
+    const quick = c.tex === "chick";
+    const w = Math.sin(t * (quick ? 8 : 4.4) + c.k);
+    const im = img[c.tex];
+    const angle = (c.v > 0 ? Math.PI / 2 : (3 * Math.PI) / 2) + w * (quick ? 0.06 : 0.1);
+    const scale = (quick ? 0.3 : 0.6) * SCALE * (1 + (quick ? 0.1 : 0.045) * w);
+    ctx.save();
+    rfx.shadow(x + 8, y + 10, quick ? 22 : 34, quick ? 14 : 20, 0, 0.8);
+    ctx.restore();
+    sprite(im, x, y, angle, half(im.width), half(im.height), scale, 1, angle < Math.PI);
+  });
+}
+
+function drawMenuStage() {
+  const hut = tinted(img.hut, 0.5, 0.5, 0.5);
+  ctx.drawImage(tinted(img.grass, 0.5, 0.5, 0.5), view.x0 - 40, view.y0 - 40, view.w + 80, view.h + 80);
+  rfx.drawDecals();
+  drawBlood();
+  rfx.drawShadows();
+  drawWanderers();
+  const t = G.now / 1000;
+  const tank = Object.assign(Object.create(G.player), { angle: -0.35, turretAngle: -0.35 + Math.sin(t * 0.6) * 0.8, recoil: 0, tread: 0 });
+  drawTank(tank, 1);
+  for (const h of G.hutches) drawHutch(h, 1, hut, hut);
+  for (const [x, y, name] of G.fences) centred(img[name], x, y, 1.5, 1);
+  rfx.drawSmoke();
+  rfx.drawParticles();
+  drawFog(0.2);
+  rfx.drawLighting();
+  rfx.drawRain();
+  // darken behind the title and text so they stay readable
+  const g = ctx.createLinearGradient(0, view.y0, 0, view.y1);
+  g.addColorStop(0, "rgba(0,0,8,0.5)");
+  g.addColorStop(0.5, "rgba(0,0,8,0.2)");
+  g.addColorStop(1, "rgba(0,0,8,0.45)");
+  ctx.fillStyle = g;
+  ctx.fillRect(view.x0, view.y0, view.w, view.h);
+  rfx.drawGlows();
 }
 
 // High scores: the best run in detail, then the top few.
@@ -211,7 +262,7 @@ function drawEnemy(e) {
 function drawBossBar() {
   const b = G.egen.enemies.find((e) => e && e.alive && e.boss);
   if (!b || G.bossAlert > G.now) return; // the title card takes over while it arrives
-  const bw = 560, x = W / 2 - bw / 2, y = view.t + 168;
+  const bw = 560, x = W / 2 - bw / 2, y = view.t + 92;
   text("TURKEY BOSS", W / 2, y - 30, "#ff8060", { font: `bold 22px ${FONT}`, align: "center", stroke: "rgba(0,0,0,0.7)" });
   roundRect(x - 4, y - 4, bw + 8, 28, 12, "rgba(0,0,0,0.7)", "rgba(255,255,255,0.5)");
   const f = clamp01(b.lives / b.maxLives);
@@ -274,7 +325,7 @@ function drawCombo() {
   const left = 1600 - (G.now - G.comboAt);
   if (G.combo < 2 || left <= 0) return;
   const pop = 1 + 0.25 * clamp01((left - 1450) / 150);
-  text(`${G.combo} KILL COMBO!`, view.l + 24, view.t + 176, "#ffd040", { font: `bold ${Math.round(30 * pop)}px ${FONT}`, alpha: clamp01(left / 400), stroke: "rgba(60,20,0,0.8)" });
+  text(`${G.combo} KILL COMBO!`, W / 2, view.t + 126, "#ffd040", { font: `bold ${Math.round(30 * pop)}px ${FONT}`, align: "center", alpha: clamp01(left / 400), stroke: "rgba(60,20,0,0.8)" });
 }
 
 // Banner after the last enemy of a level is gone.
@@ -306,6 +357,22 @@ function drawTreads(p, op) {
   }
   ctx.stroke();
   ctx.restore();
+}
+
+// The tank: treads, hull, turret (kicks back after firing) and googly eyes.
+function drawTank(p, op) {
+  const tint = p.colour.map((v) => v / 255);
+  centred(tinted(img.base, ...tint), p.pos.x, p.pos.y, p.scale, op, p.angle);
+  drawTreads(p, op);
+  const tx = p.pos.x - Math.sin(p.turretAngle) * p.recoil, ty = p.pos.y + Math.cos(p.turretAngle) * p.recoil;
+  centred(tinted(img.turret, ...tint), tx, ty, p.scale, op, p.turretAngle);
+  ctx.save(); // googly eyes ride on the turret; they blink now and then
+  ctx.globalAlpha = op;
+  ctx.translate(tx, ty);
+  ctx.rotate(p.turretAngle);
+  drawTankEyes(ctx, p.scale, G.frame % 240 < 7 ? Math.sin((G.frame % 240) / 7 * Math.PI) : 0);
+  ctx.restore();
+
 }
 
 function drawField() {
@@ -347,18 +414,7 @@ function drawField() {
     centred(img.crate, c.pos.x, c.pos.y, c.scale * (1 + 0.07 * Math.sin(t + c.id)), op, c.angle + Math.sin(t / 2) * 0.1);
   }
 
-  // tank: the turret kicks back after firing
-  const tint = p.colour.map((v) => v / 255);
-  centred(tinted(img.base, ...tint), p.pos.x, p.pos.y, p.scale, op, p.angle);
-  drawTreads(p, op);
-  const tx = p.pos.x - Math.sin(p.turretAngle) * p.recoil, ty = p.pos.y + Math.cos(p.turretAngle) * p.recoil;
-  centred(tinted(img.turret, ...tint), tx, ty, p.scale, op, p.turretAngle);
-  ctx.save(); // googly eyes ride on the turret; they blink now and then
-  ctx.globalAlpha = op;
-  ctx.translate(tx, ty);
-  ctx.rotate(p.turretAngle);
-  drawTankEyes(ctx, p.scale, G.frame % 240 < 7 ? Math.sin((G.frame % 240) / 7 * Math.PI) : 0);
-  ctx.restore();
+  drawTank(p, op);
 
   // hutches shake and flash red when hit
   const hut = tinted(img.hut, 0.5, 0.5, 0.5);
@@ -420,8 +476,8 @@ function drawHud() {
 function drawLevelBar() {
   if (G.currentlevel < 0) return;
   const lvl = G.levels[G.currentlevel];
-  const bw = 320, x = W / 2 - bw / 2, y = view.t + 102;
-  text(`LEVEL ${G.currentlevel + 1}${lvl.bossAt >= 0 ? "  -  BOSS LEVEL" : ""}`, W / 2, view.t + 72, lvl.bossAt >= 0 ? "#ff8060" : "#ffffff", { font: `bold 20px ${FONT}`, align: "center", stroke: "rgba(0,0,0,0.6)" });
+  const bw = 320, x = W / 2 - bw / 2, y = view.t + 36;
+  text(`LEVEL ${G.currentlevel + 1}${lvl.bossAt >= 0 ? "  -  BOSS LEVEL" : ""}`, W / 2, view.t + 8, lvl.bossAt >= 0 ? "#ff8060" : "#ffffff", { font: `bold 20px ${FONT}`, align: "center", stroke: "rgba(0,0,0,0.6)" });
   roundRect(x - 3, y - 3, bw + 6, 16, 8, "rgba(0,0,0,0.6)");
   roundRect(x, y, Math.max(8, (bw * Math.min(lvl.kills, lvl.maxenemy)) / lvl.maxenemy), 10, 5, "#6fd16f");
   if (lvl.bossAt >= 0) {
@@ -577,9 +633,8 @@ export function render(splash) {
     if (G.paused) centred(img.t_paused, W / 2, H / 2, 1.5);
     drawButtons();
   } else {
-    drawBlood();
-    drawFog(0.6); // behind the text so it stays sharp
-    rfx.drawGlows();
+    if (G.screen === "menu" || G.screen === "scores") drawMenuStage();
+    else { drawBlood(); drawFog(0.6); rfx.drawGlows(); } // game over keeps the grim backdrop
     G.screen === "menu" ? drawMenu() : G.screen === "scores" ? drawScores() : drawOver();
     rfx.drawVignette();
     rfx.drawLightning();

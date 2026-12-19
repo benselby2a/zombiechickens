@@ -5,7 +5,7 @@ import { img, mask } from "./assets.js";
 import { playCue, playMusic, toggleMute, playHaunt } from "./audio.js";
 import { load, save } from "./storage.js";
 import { spriteMatrix, texturesCollide } from "./collision.js";
-import { Player, Hutch, Level, EnemyGen, Text, LEVELS, COST, BOSS_EVERY, prune } from "./entities.js";
+import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune } from "./entities.js";
 import { down, released, pad, padDown, padReleased } from "./input.js";
 import { touch, stickVector, takeActions, isTouchUI } from "./touch.js";
 import { view } from "./view.js";
@@ -109,6 +109,7 @@ export function backToMenu() {
   if (G.screen === "game") recordBest();
   G.menuFade = 1;
   G.screen = "menu";
+  setupGame(); // fresh field behind the menu
   G.endtime = G.now;
   playMusic("happymenu");
 }
@@ -116,12 +117,14 @@ export function backToMenu() {
 // ---------------------------------------------------------------- opening sequence
 export function beginIntro() {
   fx.resetFx();
+  setupGame(); // the menu behind the intro shows a fresh field
   G.screen = "intro";
   G.introFrame = 0;
   G.introFlash = 0;
 }
 
 export function skipIntro() {
+  if (!G.player) setupGame();
   if (haunt) haunt.stop();
   haunt = null;
   G.screen = "menu";
@@ -212,7 +215,7 @@ export function buttons() {
   const list = [...top, PAUSE_BUTTON];
   if (G.paused) list.push({ action: "menu", x: W / 2 - 110, y: H / 2 + 90, w: 220, h: 64 });
   else if (isTouchUI()) {
-    for (let i = 0; i < 3; i++) list.push({ action: `upgrade${i}`, x: view.r - 250, y: view.t + 80 + i * 66, w: 230, h: 56 });
+    for (let i = 0; i < 3; i++) list.push({ action: `upgrade${i}`, x: view.l + 14, y: view.t + 176 + i * 64, w: 310, h: 54 });
   }
   return list;
 }
@@ -353,6 +356,7 @@ function moveAll() {
   const p = G.player;
   p.pos.x += Math.sin(p.angle) * p.speed;
   p.pos.y -= Math.cos(p.angle) * p.speed;
+  clampToPen(p); // the fences stop the tank (not the shells)
   p.sight.x = p.pos.x + Math.sin(p.turretAngle) * 250;
   p.sight.y = p.pos.y - Math.cos(p.turretAngle) * 250;
   p.recoil *= 0.8;

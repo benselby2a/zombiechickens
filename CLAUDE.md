@@ -5,7 +5,7 @@ Static site, no build step: GitHub Pages serves `main` from the repo root. Singl
 
 ## Commands
 - `npm test`: unit tests (Node built-in runner, about 0.2 s, dots output).
-- `npm run test:smoke`: headless Chromium plays menu, game, game over and touch in about 2 s. Prints one line.
+- `npm run test:smoke`: headless Chromium plays menu, game, game over and touch in about 3 s. Prints one line.
 - `npm run check`: both. Run it before every commit.
 - `npm run sw`: regenerates the file list and cache name in `sw.js` (offline support). Run it after adding, removing or changing anything in `assets/` or `js/`; a unit test fails when it is stale.
 - `npm run serve`: local server on :8123. ES modules don't load from `file://`.
@@ -38,7 +38,7 @@ Static site, no build step: GitHub Pages serves `main` from the repo root. Singl
 - Game time is `G.now` (ms) and advances `STEP` per `update()`. Never use wall-clock time in rules.
 - Anything Node-testable stays free of DOM and audio imports (config, collision, entities).
 - A new on-screen button: add a rect in `buttons()` (game.js), handle its action in `handleActions`, draw it in `drawButtons` (render.js).
-- Tests drive the game with `window.__zc.tick(n)` rather than waiting in real time. Keep the smoke test under about 3 s.
+- Tests drive the game with `window.__zc.tick(n)` rather than waiting in real time. Keep the smoke test under about 4 s.
 - Take screenshots only when a change is visual. Logic changes are covered by `npm run check`.
 
 ## Screen and effects
@@ -47,6 +47,8 @@ The canvas fills the window; never assume 1280x720 for anything at the screen ed
 ## Gameplay additions
 The game opens with a story card (one line fades in at a time, haunting synthesised audio) then a 10 s Bond-style gun-sight intro (`G.screen === "intro"`; Enter, tap or Esc skips). Enemies spawn at the edge of the original 1280x720 field (not the far edge of a wide window) and fade in; speed and size match the original.
 Every 5th level has a boss (turkey boss art from the original, never used there): spawns mid-level, needs many hits (`bossLives`), costs a hutch 2 lives, drops a crate, worth 10 points. Mute: X key or the speaker button. Best score and progress (saved at the start of each level from level 2, cleared on game over; menu CONTINUE button or C) are saved per device in localStorage (`js/progress.js`).
+
+The tank is kept inside the fence pen (`clampToPen`, shells and enemies pass through). The menu is drawn in the game world (dusk field, idling tank, wandering chickens). Level bar at top centre; upgrade buttons (touch) sit under the score panel on the left.
 
 Visuals: enemies waddle (`e.phase`), hutches crack and burn as they lose lives, tank treads animate (`p.tread`) and leave tread marks, kills leave fading corpses (`FX.tracks/corpses`), a boss gets a title card and health bar, kills in quick succession show a combo (display only), clearing a level shows a banner and confetti.
 

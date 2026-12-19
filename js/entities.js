@@ -287,3 +287,15 @@ export function prune(arr, keep) {
   for (let i = 0; i < arr.length; i++) if (keep(arr[i])) arr[j++] = arr[i];
   arr.length = j;
 }
+
+// The tank stays inside the fenced pen (shells and enemies are not stopped by it). The numbers are
+// the inner edges of the fence rails as drawn: sides at 15% and 85% of the width, rails at the top
+// and bottom. The tank's rotated footprint is kept fully inside.
+export const PEN = { l: W * 0.15 + 26, r: W * 0.85 - 26, t: H * 0.15 + 10, b: H * 0.85 - 80 };
+export function clampToPen(p) {
+  const hl = 79.5 * p.scale, hw = 44 * p.scale; // half hull length and width in world units
+  const s = Math.abs(Math.sin(p.angle)), c = Math.abs(Math.cos(p.angle));
+  const ex = s * hl + c * hw, ey = c * hl + s * hw;
+  p.pos.x = Math.min(Math.max(p.pos.x, PEN.l + ex), PEN.r - ex);
+  p.pos.y = Math.min(Math.max(p.pos.y, PEN.t + ey), PEN.b - ey);
+}
