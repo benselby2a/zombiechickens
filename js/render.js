@@ -11,6 +11,8 @@ import { view } from "./view.js";
 import { FX } from "./fx.js";
 import { canFullscreen, isFullscreen } from "./fullscreen.js";
 import * as rfx from "./render_fx.js";
+import { VERSION } from "./version.js";
+import { drawTankEyes } from "./tank_art.js";
 import { initRenderIntro, drawIntro, drawTitle } from "./render_intro.js";
 
 let ctx;
@@ -134,6 +136,8 @@ function drawMenu() {
     if (!isTouchUI()) text("press C", b.x + b.w - 14, b.y + b.h - 22, "rgba(255,255,255,0.8)", { align: "right", font: `16px ${FONT}`, shadow: false });
   }
   if (G.best.score > 0) text(`Best: ${G.best.score}  (level ${G.best.level})`, W / 2, 335, "#ffe0a0", { align: "center", font: `26px ${FONT}` });
+  const when = new Date(VERSION.time).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  text(`v${VERSION.build} (after ${VERSION.base})  ${when}`, view.l + 14, view.b - 24, "rgba(255,255,255,0.45)", { font: `14px ${FONT}`, shadow: false });
   text("Coding: Ben Selby, Sound Effects: Tareq + Owen, Textures: Owen", W / 2, view.b - 34, "#ff6060", { align: "center" });
 }
 
@@ -319,7 +323,14 @@ function drawField() {
   const tint = p.colour.map((v) => v / 255);
   centred(tinted(img.base, ...tint), p.pos.x, p.pos.y, p.scale, op, p.angle);
   drawTreads(p, op);
-  centred(tinted(img.turret, ...tint), p.pos.x - Math.sin(p.turretAngle) * p.recoil, p.pos.y + Math.cos(p.turretAngle) * p.recoil, p.scale, op, p.turretAngle);
+  const tx = p.pos.x - Math.sin(p.turretAngle) * p.recoil, ty = p.pos.y + Math.cos(p.turretAngle) * p.recoil;
+  centred(tinted(img.turret, ...tint), tx, ty, p.scale, op, p.turretAngle);
+  ctx.save(); // googly eyes ride on the turret; they blink now and then
+  ctx.globalAlpha = op;
+  ctx.translate(tx, ty);
+  ctx.rotate(p.turretAngle);
+  drawTankEyes(ctx, p.scale, G.frame % 240 < 7 ? Math.sin((G.frame % 240) / 7 * Math.PI) : 0);
+  ctx.restore();
 
   // hutches shake and flash red when hit
   const hut = tinted(img.hut, 0.5, 0.5, 0.5);

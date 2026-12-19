@@ -50,5 +50,7 @@ Every 5th level has a boss (turkey boss art from the original, never used there)
 
 Visuals: enemies waddle (`e.phase`), hutches crack and burn as they lose lives, tank treads animate (`p.tread`) and leave tread marks, kills leave fading corpses (`FX.tracks/corpses`), a boss gets a title card and health bar, kills in quick succession show a combo (display only), clearing a level shows a banner and confetti.
 
+The tank is drawn in code (`js/tank_art.js`: cartoon base, turret and googly eyes); the menu shows the build number (commit count, set by `npm run sw` via `tools/stamp_version.mjs`, so run it right before committing) and time.
+
 ## Deliberate changes from the original
 Fire is on Space/Shift, not Ctrl (Ctrl+W/N close or open browser windows). Gamepad and touch sticks no longer reset keyboard steering. Every shell can hit per frame (the original allowed one hit per frame). Shells spawn along their own direction. Upgrades cost exactly their price (the original needed one point more). The last level repeats instead of going quiet. Explosion particles keep a fixed spin. Blood cleanup no longer skips items. Collision scans only the overlapping region (results match the original full scan; see the unit test).

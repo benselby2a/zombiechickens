@@ -1,9 +1,10 @@
 // Image loading plus derived data: tinted copies (XNA draw colour) and alpha masks.
 // Images are referenced by key, e.g. img.chick, img.t_level (t_ = text images).
+import { makeTankArt } from "./tank_art.js";
 export const img = {};
 
 const IMG_NAMES = [
-  "base", "turret", "egg", "chick", "chicken", "turkey", "turkeyboss", "hut", "fencevert", "fencehoriz",
+  "egg", "chick", "chicken", "turkey", "turkeyboss", "hut", "fencevert", "fencehoriz",
   "grass", "blood", "eggsplat", "exp", "pickup", "huthit", "sight", "fog", "rain",
 ];
 const TEXT_NAMES = [
@@ -27,7 +28,7 @@ export function loadAllImages() {
     ...IMG_NAMES.map((n) => loadImage(n, `assets/img/${n}.png`)),
     loadImage("crate", "assets/img/crate.jpg"),
     ...TEXT_NAMES.map((n) => loadImage(`t_${n}`, `assets/img/t_${n}.png`)),
-  ]);
+  ]).then(() => Object.assign(img, makeTankArt())); // the tank is drawn in code (tank_art.js)
 }
 
 const canvasFor = (image) => {

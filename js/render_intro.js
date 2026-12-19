@@ -7,6 +7,7 @@ import { FX } from "./fx.js";
 import { G } from "./game.js";
 import { isTouchUI } from "./touch.js";
 import * as rfx from "./render_fx.js";
+import { drawTankEyes } from "./tank_art.js";
 import { sceneAt, CENTER as C, TITLE, T, R, DRIPS, FPS, stampPos } from "./intro.js";
 
 let ctx;
@@ -127,6 +128,11 @@ function drawScene(s, t) {
     const tint = [70 / 255, 130 / 255, 180 / 255];
     blit(tinted(img.base, ...tint), tk.x, tk.y, 1.1, 1, tk.baseAngle);
     blit(tinted(img.turret, ...tint), tk.x - Math.sin(tk.turretAngle) * tk.recoil, tk.y + Math.cos(tk.turretAngle) * tk.recoil, 1.1, 1, tk.turretAngle);
+    ctx.save();
+    ctx.translate(tk.x - Math.sin(tk.turretAngle) * tk.recoil, tk.y + Math.cos(tk.turretAngle) * tk.recoil);
+    ctx.rotate(tk.turretAngle);
+    drawTankEyes(ctx, 1.1);
+    ctx.restore();
   }
   const e = s.egg;
   if (e.visible) {
