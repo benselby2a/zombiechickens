@@ -35,7 +35,9 @@ function fit() {
   layoutButtons();
 }
 window.addEventListener("resize", fit);
-window.addEventListener("orientationchange", fit);
+window.addEventListener("orientationchange", () => { fit(); setTimeout(fit, 300); setTimeout(fit, 900); }); // iOS reports stale sizes right after rotating
+if (window.visualViewport) window.visualViewport.addEventListener("resize", fit); // Safari's bars sliding in and out
+window.addEventListener("pageshow", fit);
 fit();
 
 function start() {

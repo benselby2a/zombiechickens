@@ -125,7 +125,7 @@ function drawMenu() {
   controlsPanel(lines, 365);
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   if (isTouchUI() && !standalone) {
-    text("Tip: tap Share, then 'Add to Home Screen' to play full screen", W / 2, view.b - 70, "#ffe0a0", { align: "center" });
+    text("Tip: Share > Add to Home Screen hides Safari's bars (full screen)", W / 2, view.b - 70, "#ffe0a0", { align: "center" });
   }
   const saved = savedProgress();
   if (saved) {
