@@ -94,17 +94,22 @@ window.addEventListener("blur", pauseIfPlaying); // clicked into another window
 
 async function init() {
   requestAnimationFrame(frame);
-  await loadImage("t_zombiechickens", "assets/img/t_zombiechickens.png");
+  await loadImage("t_zombiechickens", "assets/img/t_zombiechickens.webp");
   const fonts = document.fonts ? document.fonts.load('19px "Comic Neue"').catch(() => {}) : null;
-  await Promise.all([loadAllImages(), loadEffects(), fonts]);
+  await Promise.all([loadAllImages(), fonts]); // only art blocks the start; sounds arrive just after
   loading = false;
-  loadMusic(); // background: the game is playable before the music arrives
+  await loadEffects().catch(() => {}); // cues are skipped silently until their file has loaded
+  await loadMusic(); // the biggest files come last
+  registerOffline(); // the offline cache downloads everything again, so it waits until the game has what it needs
+}
+
+function registerOffline() {
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("sw.js").catch(() => {}); // offline support is optional
+  }
 }
 init().catch((e) => { console.error(e); loading = false; });
 
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  navigator.serviceWorker.register("sw.js").catch(() => {}); // offline support is optional
-}
 
 // Test hook: run n updates synchronously, start the game, read state.
 window.__zc = { G, view, FX, start, startGame, beginIntro, tick: (n = 1) => { for (let i = 0; i < n; i++) step(); } };

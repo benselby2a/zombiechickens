@@ -25,9 +25,9 @@ export function loadImage(key, src) {
 
 export function loadAllImages() {
   return Promise.all([
-    ...IMG_NAMES.map((n) => loadImage(n, `assets/img/${n}.png`)),
-    loadImage("crate", "assets/img/crate.jpg"),
-    ...TEXT_NAMES.map((n) => loadImage(`t_${n}`, `assets/img/t_${n}.png`)),
+    ...IMG_NAMES.map((n) => loadImage(n, `assets/img/${n}.webp`)),
+    loadImage("crate", "assets/img/crate.webp"),
+    ...TEXT_NAMES.map((n) => loadImage(`t_${n}`, `assets/img/t_${n}.webp`)),
   ]).then(() => Object.assign(img, makeTankArt())); // the tank is drawn in code (tank_art.js)
 }
 
