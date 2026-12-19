@@ -20,7 +20,7 @@ Static site, no build step: GitHub Pages serves `main` from the repo root. Singl
 | `js/game.js` | all mutable state in `G`, `update()`, level flow, collisions, on-screen button rects (`buttons()`). |
 | `js/view.js` | the visible area: the 1280x720 world is always fully shown, and the view grows past it to fill any window shape. UI anchors to `view.l/r/t/b`. Pure, unit tested. |
 | `js/fx.js` | effects state (particles, smoke, rings, floating text, scorch marks, lights, screen shake) and event helpers like `killFx`. Pure, unit tested. |
-| `js/intro.js` | the 10 s opening sequence timeline (`sceneAt(t)`, event frames). Pure, unit tested. |
+| `js/intro.js` | the opening sequence timeline (story card then 10 s scope scene) (`sceneAt(t)`, event frames). Pure, unit tested. |
 | `js/render_intro.js` | draws the scope intro and the title with its RELOADED stamp (also used on the menu). |
 | `js/render.js` | screens, HUD, buttons, the field layers. Reads `G`, never changes game rules. |
 | `js/render_fx.js` | drawing for fx.js: shadows, smoke, particles, dusk lighting, rain, vignette. |
@@ -45,7 +45,7 @@ Static site, no build step: GitHub Pages serves `main` from the repo root. Singl
 The canvas fills the window; never assume 1280x720 for anything at the screen edge. Use `view.x0/x1/y0/y1` for backgrounds, spawn and cleanup, and `view.l/r/t/b` for UI. Pointer input goes through `toWorld`. New effects: add an emitter to `fx.js` (with a cap in `CAPS`), call it from `game.js`, and draw it in `render_fx.js`. Dusk darkness grows with level (`drawLighting`). Rendering is scaled down on big screens (`MAX_PIXELS` in `view.js`) to stay fast on iPads.
 
 ## Gameplay additions
-The game opens with a 10 s Bond-style gun-sight intro (`G.screen === "intro"`; Enter, tap or Esc skips). Enemies spawn at the edge of the original 1280x720 field (not the far edge of a wide window) and fade in; speed and size match the original.
+The game opens with a story card (one line fades in at a time, haunting synthesised audio) then a 10 s Bond-style gun-sight intro (`G.screen === "intro"`; Enter, tap or Esc skips). Enemies spawn at the edge of the original 1280x720 field (not the far edge of a wide window) and fade in; speed and size match the original.
 Every 5th level has a boss (turkey boss art from the original, never used there): spawns mid-level, needs many hits (`bossLives`), costs a hutch 2 lives, drops a crate, worth 10 points. Mute: X key or the speaker button. Best score and progress (saved at the start of each level from level 2, cleared on game over; menu CONTINUE button or C) are saved per device in localStorage (`js/progress.js`).
 
 Visuals: enemies waddle (`e.phase`), hutches crack and burn as they lose lives, tank treads animate (`p.tread`) and leave tread marks, kills leave fading corpses (`FX.tracks/corpses`), a boss gets a title card and health bar, kills in quick succession show a combo (display only), clearing a level shows a banner and confetti.

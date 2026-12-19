@@ -34,11 +34,11 @@ const server = http.createServer((req, res) => {
     const s = (fn, arg) => page.evaluate(fn, arg);
     if ((await s(() => window.__zc.G.screen)) !== "intro") fail("start did not open the intro");
     // Step through every phase of the intro, letting the page render each one.
-    for (const f of [60, 180, 250, 300, 400, 560, 630, 650, 690, 730, 770, 800, 870]) {
+    for (const f of [60, 120, 200, 340, 480, 560, 700, 830, 900, 940, 1000, 1060, 1150, 1230, 1300]) {
       await s((n) => { const z = window.__zc; z.tick(n - z.G.introFrame); }, f);
       await page.waitForTimeout(20);
     }
-    await s(() => window.__zc.tick(200));
+    await s(() => window.__zc.tick(300));
     if ((await s(() => window.__zc.G.screen)) !== "menu") fail("intro did not end at the menu");
     // Enter skips the intro.
     await s(() => window.__zc.beginIntro());

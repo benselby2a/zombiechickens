@@ -107,7 +107,7 @@ export function playMusic(name) {
 
 // ---------------------------------------------------------------- haunting intro soundscape
 // Synthesised (no sample files): a low shivering drone, wind swells, a mournful two-note whine
-// and a deep boom on "WE WERE WRONG" (3 s in). Fades out as the scope opens (about 5.5 s).
+// and a deep boom on "WE WERE WRONG" (5.6 s in). Fades out as the scope opens (about 7.6 s).
 export function playHaunt() {
   if (!ctx) return null;
   resumeAudio();
@@ -128,7 +128,7 @@ export function playHaunt() {
     o.type = "sawtooth"; o.frequency.value = f; o.connect(lp); o.start(t0);
   }
   lp.connect(dg).connect(out);
-  env(dg, [[2.2, 0.16], [3.0, 0.2], [4.6, 0.2], [6.0, 0]]);
+  env(dg, [[3.0, 0.16], [5.6, 0.22], [7.2, 0.2], [8.6, 0]]);
 
   // wind: looped noise through a band-pass that drifts up and down
   const len = ctx.sampleRate * 2;
@@ -145,7 +145,7 @@ export function playHaunt() {
   lfo.connect(lfoG).connect(bp.frequency);
   const wg = ctx.createGain();
   noise.connect(bp).connect(wg).connect(out);
-  env(wg, [[1.5, 0.22], [3.0, 0.1], [4.4, 0.3], [6.0, 0]]);
+  env(wg, [[2.0, 0.22], [4.2, 0.1], [6.2, 0.3], [8.6, 0]]);
   noise.start(t0); lfo.start(t0);
 
   // mournful whine: a minor second apart, with vibrato and tremolo
@@ -156,26 +156,26 @@ export function playHaunt() {
   vib.connect(vibG);
   for (const f of [622, 659]) {
     const o = track(ctx.createOscillator());
-    o.type = "sine"; o.frequency.value = f; vibG.connect(o.frequency); o.connect(wh); o.start(t0 + 0.8);
+    o.type = "sine"; o.frequency.value = f; vibG.connect(o.frequency); o.connect(wh); o.start(t0 + 1.0);
   }
   wh.connect(out);
-  env(wh, [[0.8, 0], [2.4, 0.05], [3.0, 0.02], [5.0, 0.06], [6.0, 0]]);
+  env(wh, [[1.0, 0], [3.2, 0.05], [4.6, 0.02], [7.0, 0.06], [8.6, 0]]);
   vib.start(t0);
 
   // boom on the red line
   const boom = track(ctx.createOscillator());
   const bg = ctx.createGain();
   boom.type = "sine";
-  boom.frequency.setValueAtTime(70, t0 + 3.0);
-  boom.frequency.exponentialRampToValueAtTime(28, t0 + 4.6);
+  boom.frequency.setValueAtTime(70, t0 + 5.6);
+  boom.frequency.exponentialRampToValueAtTime(28, t0 + 7.2);
   bg.gain.setValueAtTime(0.0001, t0);
-  bg.gain.setValueAtTime(0.0001, t0 + 2.98);
-  bg.gain.linearRampToValueAtTime(0.7, t0 + 3.03);
-  bg.gain.exponentialRampToValueAtTime(0.0001, t0 + 5.2);
+  bg.gain.setValueAtTime(0.0001, t0 + 5.58);
+  bg.gain.linearRampToValueAtTime(0.7, t0 + 5.7);
+  bg.gain.exponentialRampToValueAtTime(0.0001, t0 + 7.8);
   boom.connect(bg).connect(out);
   boom.start(t0);
 
-  const end = t0 + 6.2;
+  const end = t0 + 8.8;
   nodes.forEach((n) => { try { n.stop(end); } catch (e) { /* already scheduled */ } });
   noise.stop(end);
   return {

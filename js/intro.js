@@ -1,4 +1,4 @@
-// The opening sequence: a 5 s text card ("15 years later...") then the 10 s scene: a James Bond style gun-barrel view. A zombie chicken walks across
+// The opening sequence: a 7.6 s text card ("15 years later...") then the 10 s scene: a James Bond style gun-barrel view. A zombie chicken walks across
 // a scope, a tank rolls in and an egg hits the chicken, blood drips down the screen and the title
 // is stamped RELOADED. Pure and deterministic: sceneAt(t) gives every position for time t, and
 // EVENTS says when sounds/effects fire. render_intro.js draws it, game.js plays the events.
@@ -6,7 +6,7 @@ import { W, H, clamp01 } from "./config.js";
 
 export const FPS = 60;
 export const SECONDS = 10;
-export const PRE = 5; // seconds of story text before the scope opens (scene time t is 0 after it)
+export const PRE = 7.6; // seconds of story text before the scope opens (scene time t is 0 after it)
 export const FRAMES = Math.round(FPS * (PRE + SECONDS));
 export const CENTER = { x: W / 2, y: H / 2 };
 export const R = 300; // scope radius

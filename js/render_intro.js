@@ -239,19 +239,21 @@ function drawBloodDrip(p) {
 }
 
 // ---------------------------------------------------------------- the whole sequence
-// The story card before the scope opens: lines fade in one after another, then all fade out.
+// The story card before the scope opens: one line at a time fades in, holds, and fades out.
 const STORY = [
-  { at: 0.3, text: "FIFTEEN YEARS AGO...", color: "#e8e0d0", size: 54 },
-  { at: 1.5, text: "WE THOUGHT THE ZOMBIE CHICKENS WERE GONE FOR GOOD.", color: "#e8e0d0", size: 38 },
-  { at: 3.0, text: "WE WERE WRONG.", color: "#ff3a2a", size: 76 },
+  { text: "FIFTEEN YEARS AGO...", color: "#e8e0d0", size: 64, in: 0.4, out: 2.6 },
+  { text: "WE THOUGHT THE ZOMBIE CHICKENS", sub: "WERE GONE FOR GOOD.", color: "#e8e0d0", size: 46, in: 3.0, out: 5.2 },
+  { text: "WE WERE WRONG.", color: "#ff3a2a", size: 96, in: 5.6, out: 7.3 },
 ];
 function drawStory(tp) {
-  const out = clamp01((PRE - 0.3 - tp) / 0.4); // everything fades out just before the scope opens
-  STORY.forEach((l, i) => {
-    const a = clamp01((tp - l.at) / 0.8) * out;
-    const y = H / 2 - 110 + i * 90 + (1 - clamp01((tp - l.at) / 0.8)) * 14;
-    label(l.text, W / 2, y + (i === 2 ? 10 : 0), `bold ${l.size}px ${FONT}`, l.color, a);
-  });
+  for (const l of STORY) {
+    const fadeIn = clamp01((tp - l.in) / 1.0);
+    const a = fadeIn * clamp01((l.out - tp) / 0.5);
+    if (a <= 0) continue;
+    const y = H / 2 - l.size / 2 - (l.sub ? 30 : 0) + (1 - fadeIn) * 12;
+    label(l.text, W / 2, y, `bold ${l.size}px ${FONT}`, l.color, a);
+    if (l.sub) label(l.sub, W / 2, y + l.size + 14, `bold ${l.size}px ${FONT}`, l.color, a);
+  }
 }
 
 export function drawIntro() {
