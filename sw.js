@@ -26,6 +26,7 @@ const PRECACHE = [
   "js/render_intro.js",
   "js/storage.js",
   "js/tank_art.js",
+  "js/themes.js",
   "js/touch.js",
   "js/version.js",
   "js/view.js",

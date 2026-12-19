@@ -9,7 +9,7 @@ Static site, no build step: GitHub Pages serves `main` from the repo root. Singl
 - `npm run check`: both. Run it before every commit.
 - `npm run sw`: regenerates the file list and cache name in `sw.js` (offline support). Run it after adding, removing or changing anything in `assets/` or `js/`; a unit test fails when it is stale.
 - `npm run serve`: local server on :8123. ES modules don't load from `file://`.
-- `bash tools/convert_assets.sh`: rebuild `assets/` from the original content (needs ffmpeg).
+- `bash tools/convert_assets.sh`: rebuild `assets/` from the original content (needs ffmpeg and Pillow).
 
 ## Where things live (read only the module you need)
 | File | Owns |
@@ -20,6 +20,7 @@ Static site, no build step: GitHub Pages serves `main` from the repo root. Singl
 | `js/game.js` | all mutable state in `G`, `update()`, level flow, collisions, on-screen button rects (`buttons()`). |
 | `js/view.js` | the visible area: the 1280x720 world is always fully shown, and the view grows past it to fill any window shape. UI anchors to `view.l/r/t/b`. Pure, unit tested. |
 | `js/fx.js` | effects state (particles, smoke, rings, floating text, scorch marks, lights, screen shake) and event helpers like `killFx`. Pure, unit tested. |
+| `js/themes.js` | look per level (ground tint, light, weather, fog); every 2 levels, boss levels are a blood moon. Pure, unit tested. |
 | `js/intro.js` | the opening sequence timeline (story card then 10 s scope scene) (`sceneAt(t)`, event frames). Pure, unit tested. |
 | `js/render_intro.js` | draws the scope intro and the title with its RELOADED stamp (also used on the menu). |
 | `js/render.js` | screens, HUD, buttons, the field layers. Reads `G`, never changes game rules. |
@@ -49,6 +50,8 @@ The game opens with a story card (one line fades in at a time, haunting synthesi
 Every 5th level has a boss (turkey boss art from the original, never used there): spawns mid-level, needs many hits (`bossLives`), costs a hutch 2 lives, drops a crate, worth 10 points. Mute: X key or the speaker button. Best score and progress (saved at the start of each level from level 2, cleared on game over; menu CONTINUE button or C) are saved per device in localStorage (`js/progress.js`).
 
 Leaving the page (hidden tab, minimise, blur) auto-pauses the game and suspends audio; a paused game redraws only ~5 times a second.
+
+Pause menu (Esc or P, or the pause button): resume, restart, quit, volume. Art is WebP (lossless for collision sprites); sounds load after the game is ready. Level themes: `G.theme`.
 
 The tank is kept inside the fence pen (`clampToPen`, shells and enemies pass through). The menu is drawn in the game world (dusk field, idling tank, wandering chickens). Level bar at top centre; upgrade buttons (touch) sit under the score panel on the left.
 

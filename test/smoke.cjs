@@ -70,6 +70,27 @@ const server = http.createServer((req, res) => {
     if (!(await s(() => window.__zc.G.paused))) fail("hidden tab did not pause the game");
     await s(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); document.dispatchEvent(new Event("visibilitychange")); window.__zc.G.paused = false; });
 
+    // Pause menu: Esc opens and closes it, - lowers the volume, R restarts from level 1, Q quits.
+    const tap = async (k) => { await page.keyboard.press(k); await s(() => window.__zc.tick(2)); };
+    await tap("Escape");
+    if (!(await s(() => window.__zc.G.paused))) fail("Esc did not open the pause menu");
+    await tap("Escape");
+    if (await s(() => window.__zc.G.paused)) fail("Esc did not close the pause menu");
+    await tap("Escape");
+    await tap("Minus");
+    if (!(Number(await s(() => localStorage.getItem("zc_volume"))) < 0.8)) fail("- did not lower the volume");
+    await tap("Equal");
+    await s(() => { window.__zc.G.player.score = 7; });
+    await tap("KeyR");
+    const r = await s(() => { const { G } = window.__zc; return { screen: G.screen, paused: G.paused, level: G.currentlevel, score: G.player.score }; });
+    if (r.screen !== "game" || r.paused || r.level !== -1 || r.score !== 0) fail(`R did not restart: ${JSON.stringify(r)}`);
+    await tap("Escape");
+    await tap("KeyQ");
+    if ((await s(() => window.__zc.G.screen)) !== "menu") fail("Q did not quit to the menu");
+    await tap("Enter");
+    if ((await s(() => window.__zc.G.screen)) !== "game") fail("could not start again after quitting");
+    await s(() => window.__zc.tick(200));
+
     // Play ~2 minutes of game time with the tank aiming at the nearest enemy.
     const stats = await s(() => {
       const { G, tick } = window.__zc;

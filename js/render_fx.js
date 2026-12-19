@@ -201,7 +201,8 @@ function sceneLights() {
 }
 
 export function drawLighting() {
-  const ambient = clamp(0.2 + 0.012 * (G.currentlevel + 1), 0.2, 0.42) * (1 - G.flashAmt);
+  const th = G.theme;
+  const ambient = clamp(0.2 + 0.012 * (G.currentlevel + 1) + th.dark, 0.14, 0.5) * (1 - G.flashAmt);
   const x0 = view.x0 - LM_MARGIN, y0 = view.y0 - LM_MARGIN;
   const w = view.w + LM_MARGIN * 2, h = view.h + LM_MARGIN * 2;
   const lw = Math.ceil(w * LM_SCALE), lh = Math.ceil(h * LM_SCALE);
@@ -214,7 +215,7 @@ export function drawLighting() {
   const lights = sceneLights();
   c.globalCompositeOperation = "source-over";
   c.clearRect(0, 0, lw, lh);
-  c.fillStyle = `rgba(8,12,38,${ambient})`;
+  c.fillStyle = `rgba(${th.ambient.join(",")},${ambient})`;
   c.fillRect(0, 0, lw, lh);
   c.globalCompositeOperation = "destination-out";
   for (const l of lights) {
@@ -241,8 +242,54 @@ export function drawLighting() {
 const drops = Array.from({ length: 110 }, () => ({ x: Math.random(), y: Math.random(), v: 12 + Math.random() * 10, len: 10 + Math.random() * 14 }));
 const wrap = (v, m) => ((v % m) + m) % m;
 
-export function drawRain() {
+// Weather for the current theme: rain, a heavier storm, drifting leaves, rising embers (mist is just fog).
+export function drawWeather() {
+  const w = G.theme.weather;
+  if (w === "rain") drawRain(1);
+  else if (w === "storm") { drawRain(1); drawRain(1, 0.37); }
+  else if (w === "leaves") drawLeaves();
+  else if (w === "embers") drawEmbers();
+}
+
+const LEAF = ["#d8742a", "#b8501c", "#e0a030", "#8a3c14"];
+function drawLeaves() {
   const t = G.now / 16.67;
+  const w = view.w + 80, h = view.h + 60;
+  ctx.save();
+  drops.forEach((d, i) => {
+    if (i > 45) return;
+    const x = view.x0 - 40 + wrap(d.x * w + Math.sin(t * 0.03 + i) * 40 + t * 0.4, w);
+    const y = view.y0 - 30 + wrap(d.y * h + t * (0.9 + d.v * 0.05), h);
+    ctx.fillStyle = LEAF[i % LEAF.length];
+    ctx.globalAlpha = 0.8;
+    ctx.translate(x, y);
+    ctx.rotate(t * 0.03 + i);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 6, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.rotate(-(t * 0.03 + i));
+    ctx.translate(-x, -y);
+  });
+  ctx.restore();
+}
+
+function drawEmbers() {
+  const t = G.now / 16.67;
+  const w = view.w + 80, h = view.h + 60;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  drops.forEach((d, i) => {
+    if (i > 60) return;
+    const x = view.x0 - 40 + wrap(d.x * w + Math.sin(t * 0.04 + i) * 25, w);
+    const y = view.y0 - 30 + wrap(d.y * h - t * (0.5 + d.v * 0.04), h);
+    ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 0.1 + i);
+    ctx.drawImage(glowSprite("255,120,50"), x - 6, y - 6, 12, 12);
+  });
+  ctx.restore();
+}
+
+export function drawRain(density = 1, phase = 0) {
+  const t = G.now / 16.67 + phase * 100;
   const w = view.w + 80, h = view.h + 60;
   ctx.save();
   ctx.strokeStyle = "rgba(200,220,255,0.3)";

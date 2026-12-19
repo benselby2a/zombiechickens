@@ -38,17 +38,25 @@ import { load, save } from "./storage.js";
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 const ctx = AudioCtx ? new AudioCtx() : null;
 const master = ctx ? ctx.createGain() : null;
-const VOLUME = 0.8;
+let volume = Math.min(1, Math.max(0, Number(load("volume", 0.8)) || 0));
 let muted = load("muted", false);
 if (master) {
-  master.gain.value = muted ? 0 : VOLUME;
+  master.gain.value = muted ? 0 : volume;
   master.connect(ctx.destination);
 }
 export const isMuted = () => muted;
 export function toggleMute() {
   muted = !muted;
   save("muted", muted);
-  if (master) master.gain.value = muted ? 0 : VOLUME;
+  if (master) master.gain.value = muted ? 0 : volume;
+}
+export const getVolume = () => volume;
+// Master volume in steps of 10%; changing it also unmutes so the change is audible.
+export function nudgeVolume(delta) {
+  volume = Math.min(1, Math.max(0, Math.round((volume + delta) * 10) / 10));
+  save("volume", volume);
+  if (delta > 0 && muted) { muted = false; save("muted", false); }
+  if (master) master.gain.value = muted ? 0 : volume;
 }
 const buffers = {};
 const playing = {}; // cue name -> live instance count

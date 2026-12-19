@@ -4,13 +4,14 @@
 import { W, H, DEG, FONT, SMALL_FONT, BIG_FONT, SCALE, clamp01, half } from "./config.js";
 import { img, tinted } from "./assets.js";
 import { G, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, menuButtons, savedProgress } from "./game.js";
-import { isMuted } from "./audio.js";
+import { isMuted, getVolume } from "./audio.js";
 import { touch, STICK_RADIUS, isTouchUI } from "./touch.js";
 import { pad } from "./input.js";
 import { view } from "./view.js";
 import { FX } from "./fx.js";
 import { canFullscreen, isFullscreen } from "./fullscreen.js";
 import * as rfx from "./render_fx.js";
+import { themeFor } from "./themes.js";
 import { VERSION } from "./version.js";
 import { drawTankEyes } from "./tank_art.js";
 import { initRenderIntro, drawIntro, drawTitle } from "./render_intro.js";
@@ -115,7 +116,7 @@ function drawMenu() {
     : ["HOW TO PLAY (KEYBOARD)",
       "Drive: ARROW KEYS or W A S D      Fire: SPACE      Turn turret: N / M or Q / E",
       "Upgrades: 1 Kinetic, 2 Power, 3 Tactics (once you have the points)",
-      "Pause: P      Mute: X      Menu: ESC      Every 5th level has a BOSS!",
+      "Pause: P      Mute: X      Pause menu: ESC      Every 5th level has a BOSS!",
       pad(0) ? "Gamepad: left stick drive, right stick aim, RT fire, X / Y / B upgrades, START pause" : null,
       goal].filter(Boolean);
   controlsPanel(lines, 365);
@@ -380,7 +381,7 @@ function drawField() {
   // ground (extended 40 past the view so screen shake never shows the edge)
   ctx.save();
   ctx.globalAlpha = op;
-  ctx.drawImage(tinted(img.grass, 0.5, 0.5, 0.5), view.x0 - 40, view.y0 - 40, view.w + 80, view.h + 80);
+  ctx.drawImage(tinted(img.grass, ...G.theme.ground), view.x0 - 40, view.y0 - 40, view.w + 80, view.h + 80);
   if (G.displayBorder) {
     ctx.fillStyle = "rgba(255,0,0,0.7)";
     const b = 26;
@@ -439,9 +440,9 @@ function drawField() {
   for (const h of G.hutches) {
     if (h.alive) text(String(h.lives), h.pos.x, h.pos.y - 30, "#ff3030", { font: `57px ${FONT}`, alpha: G.opacity, stroke: "rgba(60,0,0,0.8)" });
   }
-  drawFog(0.55);
+  drawFog(G.theme.fog);
   rfx.drawLighting();
-  rfx.drawRain();
+  rfx.drawWeather();
   ctx.restore();
 }
 
@@ -463,7 +464,7 @@ function drawHud() {
     }
   });
   if (!isTouchUI()) {
-    text("Drive: ARROWS/WASD   Fire: SPACE   Turret: N/M   Upgrade: 1/2/3   Pause: P   Mute: X", W / 2, view.b - 28, "rgba(255,255,255,0.85)", { align: "center" });
+    text("Drive: ARROWS/WASD   Fire: SPACE   Turret: N/M   Upgrade: 1/2/3   Pause: P or ESC   Mute: X", W / 2, view.b - 28, "rgba(255,255,255,0.85)", { align: "center" });
   }
 }
 
@@ -492,7 +493,9 @@ function drawOverlay() {
     // Same gold, bold, outlined style as the HUD level label and the LEVEL COMPLETE banner.
     const next = G.levels[Math.min(G.currentlevel + 1, G.levels.length - 1)];
     text(`LEVEL ${G.currentlevel + 2}`, W / 2, H * 0.62, "#ffd040", { font: `bold 96px ${FONT}`, align: "center", alpha: a, stroke: "rgba(60,30,0,0.9)" });
+    const nextTheme = themeFor(G.currentlevel + 1, next.bossAt >= 0);
     if (next.bossAt >= 0) text("BOSS LEVEL", W / 2, H * 0.62 + 104, "#ff6040", { font: `bold 44px ${FONT}`, align: "center", alpha: a, stroke: "rgba(40,0,0,0.9)" });
+    text(nextTheme.name, W / 2, H * 0.62 + (next.bossAt >= 0 ? 160 : 108), "#dfe8ff", { font: `bold 28px ${FONT}`, align: "center", alpha: a * 0.9, stroke: "rgba(0,0,20,0.8)" });
   }
   // Banners that zoom in and fade out.
   for (const t of G.scrolling) {
@@ -511,9 +514,11 @@ function drawButtons() {
     if (b.action === "pause") {
       roundRect(b.x, b.y, b.w, b.h, 12, "rgba(0,0,0,0.5)", "rgba(255,255,255,0.7)");
       text(G.paused ? "▶" : "II", b.x + b.w / 2, b.y + 6, "white", { font: `bold 30px ${FONT}`, align: "center" });
-    } else if (b.action === "menu" && G.screen === "game") {
-      roundRect(b.x, b.y, b.w, b.h, 14, "rgba(0,0,0,0.6)", "white");
-      text("QUIT TO MENU", b.x + b.w / 2, b.y + 18, "white", { font: `26px ${FONT}`, align: "center" });
+    } else if (b.pm) { // pause menu items
+      const main = b.action === "resume";
+      roundRect(b.x, b.y, b.w, b.h, 14, main ? "rgba(255,140,30,0.88)" : "rgba(20,24,40,0.85)", "white");
+      text(b.label, b.x + b.w / 2, b.y + (b.key ? 8 : 10), "white", { font: `${b.label.length === 1 ? 34 : 26}px ${FONT}`, align: "center" });
+      if (b.key && !isTouchUI()) text(`press ${b.key}`, b.x + b.w / 2, b.y + 36, "rgba(255,255,255,0.7)", { font: `14px ${FONT}`, align: "center", shadow: false });
     } else if (b.action.startsWith("upgrade")) {
       const i = Number(b.action.slice(7));
       const lv = p.weapon.levels()[i];
@@ -627,7 +632,12 @@ export function render(splash) {
       drawStick(touch.move, { x: view.l + 170, y: view.b - 150, label: "DRIVE" });
       drawStick(touch.aim, { x: view.r - 170, y: view.b - 150, label: "AIM & FIRE" });
     }
-    if (G.paused) centred(img.t_paused, W / 2, H / 2, 1.5);
+    if (G.paused) {
+      ctx.fillStyle = "rgba(0,0,12,0.55)";
+      ctx.fillRect(view.x0, view.y0, view.w, view.h);
+      centred(img.t_paused, W / 2, H / 2 - 190, 1.3);
+      text(`VOLUME ${isMuted() ? "MUTED" : Math.round(getVolume() * 100) + "%"}`, W / 2, H / 2 + 124 + 14, "#ffffff", { font: `20px ${FONT}`, align: "center" });
+    }
     drawButtons();
   } else {
     if (G.screen === "menu" || G.screen === "scores") drawMenuStage();

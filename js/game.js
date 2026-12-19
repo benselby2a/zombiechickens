@@ -2,7 +2,7 @@
 // All mutable state lives in G so render.js and tests can read it.
 import { W, H, STEP, DEG, rand, randInt, clamp } from "./config.js";
 import { img, mask } from "./assets.js";
-import { playCue, playMusic, toggleMute, playHaunt } from "./audio.js";
+import { playCue, playMusic, toggleMute, playHaunt, nudgeVolume } from "./audio.js";
 import { load, save } from "./storage.js";
 import { spriteMatrix, texturesCollide } from "./collision.js";
 import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune } from "./entities.js";
@@ -11,6 +11,7 @@ import { touch, stickVector, takeActions, isTouchUI } from "./touch.js";
 import { view } from "./view.js";
 import { canFullscreen } from "./fullscreen.js";
 import * as fx from "./fx.js";
+import { THEMES, themeFor } from "./themes.js";
 import { makeSave, validSave, applySave, validRuns, addRun } from "./progress.js";
 import { FRAMES, PRE, eventsAt, TARGET, MUZZLE, AIM, TITLE, T, FPS, stampPos } from "./intro.js";
 
@@ -21,6 +22,7 @@ export const G = {
   combo: 0, // kills in quick succession (display only)
   comboAt: 0,
   clearAt: -1e9, // when the last level was cleared (banner)
+  theme: THEMES[0], // look of the current level (themes.js)
   introFrame: 0,
   introFlash: 0, // white flash 0..1, decays
   menuFade: 0, // black overlay fading out after the intro
@@ -80,6 +82,7 @@ export const savedProgress = () => validSave(load("progress", null), LEVELS.leng
 export function startGame(resume = false) {
   const saved = resume ? savedProgress() : null;
   setupGame();
+  G.theme = THEMES[0];
   if (saved) {
     applySave(saved, G.player, G.hutches);
     G.levels[saved.level - 1].kills = G.levels[saved.level - 1].maxenemy; // so the normal level-up flow starts the saved level
@@ -110,11 +113,18 @@ export function pauseIfPlaying() {
   if (G.screen === "game") G.paused = true;
 }
 
+// Pause menu: abandon this run (it still counts for the high scores) and start again from level 1.
+function restartGame() {
+  recordBest();
+  startGame();
+}
+
 export function backToMenu() {
   if (G.screen === "game") recordBest();
   G.menuFade = 1;
   G.screen = "menu";
   setupGame(); // fresh field behind the menu
+  G.theme = THEMES[0];
   G.endtime = G.now;
   playMusic("happymenu");
 }
@@ -218,7 +228,14 @@ export function buttons() {
   if (G.screen === "scores") return [...top, { action: "menu", ...full }];
   if (G.screen === "over") return [...top, { action: "menu", ...full }];
   const list = [...top, PAUSE_BUTTON];
-  if (G.paused) list.push({ action: "menu", x: W / 2 - 110, y: H / 2 + 90, w: 220, h: 64 });
+  if (G.paused) { // pause menu
+    const bx = W / 2 - 150, y = H / 2 - 90;
+    list.push({ action: "resume", label: "RESUME", key: "P", x: bx, y, w: 300, h: 56, pm: true });
+    list.push({ action: "restart", label: "RESTART", key: "R", x: bx, y: y + 66, w: 300, h: 56, pm: true });
+    list.push({ action: "menu", label: "QUIT TO MENU", key: "Q", x: bx, y: y + 132, w: 300, h: 56, pm: true });
+    list.push({ action: "voldown", label: "-", x: bx, y: y + 206, w: 70, h: 56, pm: true });
+    list.push({ action: "volup", label: "+", x: bx + 230, y: y + 206, w: 70, h: 56, pm: true });
+  }
   else if (isTouchUI()) {
     for (let i = 0; i < 3; i++) list.push({ action: `upgrade${i}`, x: view.l + 14, y: view.t + 176 + i * 64, w: 310, h: 54 });
   }
@@ -239,6 +256,10 @@ function handleActions() {
     else if (a === "scores" && G.screen === "menu") G.screen = "scores";
     else if (a === "menu" && G.screen !== "menu" && G.screen !== "intro") backToMenu();
     else if (a === "pause" && G.screen === "game") G.paused = !G.paused;
+    else if (a === "resume" && G.screen === "game") G.paused = false;
+    else if (a === "restart" && G.screen === "game" && G.paused) restartGame();
+    else if (a === "voldown") nudgeVolume(-0.1);
+    else if (a === "volup") nudgeVolume(0.1);
     else if (a.startsWith("upgrade") && G.screen === "game" && !G.paused) buyUpgrade(Number(a.slice(7)));
   }
 }
@@ -339,6 +360,7 @@ function manageGame() {
       if (G.currentlevel < G.levels.length - 1) G.currentlevel++;
       else G.levels[G.currentlevel] = new Level(lvl.maxenemy, lvl.enemyspeed); // last level repeats
       G.egen.setupEnemies(level().maxenemy, level().enemyspeed);
+      G.theme = themeFor(G.currentlevel, level().bossAt >= 0);
       if (G.currentlevel >= 1) save("progress", makeSave(G.currentlevel, G.player, G.hutches));
     }
   } else if (lvl.currentenemy < lvl.maxenemy && rand() < 0.03) {
@@ -630,9 +652,16 @@ export function update() {
   if (released("KeyX")) toggleMute();
   if (released("Escape") || padReleased(0, 8)) {
     if (G.screen === "intro") skipIntro();
+    else if (G.screen === "game") G.paused = !G.paused; // Esc opens and closes the pause menu
     else if (G.screen !== "menu") backToMenu();
   }
-  if (G.screen !== "intro" && rand() > 0.999) {
+  if (G.screen === "game" && G.paused) { // pause menu keys
+    if (released("KeyQ")) backToMenu();
+    else if (released("KeyR")) restartGame();
+  }
+  if (released("Minus", "NumpadSubtract")) nudgeVolume(-0.1);
+  if (released("Equal", "NumpadAdd")) nudgeVolume(0.1);
+  if (G.screen !== "intro" && rand() > 1 - 0.001 * (G.screen === "game" ? G.theme.storm : 1)) {
     G.flashAmt = 1;
     playCue("thunder");
   }
