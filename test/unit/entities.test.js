@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Weapon, Player, Level, Hutch, EnemyGen, COST, prune, hitStop, enemyType, zigStep, ENEMY_TYPES } from "../../js/entities.js";
+import { Weapon, Player, Level, Hutch, EnemyGen, COST, prune, hitStop, enemyType, zigStep, ENEMY_TYPES, crateSpot, clampToPen } from "../../js/entities.js";
 
 test("upgrades follow the original tables and stop at level 8", () => {
   const w = new Weapon();
@@ -142,4 +142,18 @@ test("a dead splitter bursts into three bonus chicks, taking free slots first", 
   assert.ok(kids.every((k) => k.bonus && k.alive && k.tex === "chick"));
   assert.equal(g.enemies[0], kids[0]); // reused the dead slot
   assert.equal(g.enemies.length, 3); // the third chick needed a new slot beyond the level's own
+});
+
+test("crates are always placed where the tank can reach them", () => {
+  const p = new Player(300, 300, [0, 0, 0]);
+  for (const [x, y] of [[-50, -50], [2000, 2000], [0, 700], [1270, 10], [640, 360]]) {
+    const c = crateSpot({ x, y });
+    for (const ang of [0, Math.PI / 4, Math.PI / 2]) { // some tank pose can sit on it
+      p.angle = ang;
+      p.pos.x = c.x; p.pos.y = c.y;
+      clampToPen(p);
+      assert.ok(Math.hypot(p.pos.x - c.x, p.pos.y - c.y) < 45, `${x},${y} at ${ang}`);
+    }
+  }
+  assert.deepEqual(crateSpot({ x: 640, y: 360 }), { x: 640, y: 360 }); // already reachable: untouched
 });

@@ -6,7 +6,7 @@ import { playCue, playMusic, toggleMute, playHaunt, nudgeVolume, setLoops } from
 import { load, save } from "./storage.js";
 import { spriteMatrix, texturesCollide } from "./collision.js";
 import { planWaves } from "./waves.js";
-import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune, hitStop, comboMultiplier, zigStep } from "./entities.js";
+import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune, hitStop, comboMultiplier, zigStep, crateSpot } from "./entities.js";
 import { down, released, pad, padDown, padReleased } from "./input.js";
 import { touch, stickVector, takeActions, isTouchUI } from "./touch.js";
 import { view } from "./view.js";
@@ -501,7 +501,7 @@ function dropCrate(pos, prob) {
   const x = randInt(100);
   const c = G.crates[randInt(G.crates.length)];
   if (x > 100 - prob) {
-    c.pos = { x: pos.x, y: pos.y };
+    c.pos = crateSpot(pos);
     c.visible = true;
   }
 }

@@ -334,6 +334,14 @@ export function prune(arr, keep) {
 // the inner edges of the fence rails as drawn: sides at 15% and 85% of the width, rails at the top
 // and bottom. The tank's rotated footprint is kept fully inside.
 export const PEN = { l: W * 0.15 + 26, r: W * 0.85 - 26, t: H * 0.15 + 10, b: H * 0.85 - 80 };
+// Crates are kept where the tank can reach them: inside the pen (the tank is fenced in, a crate
+// dropped by a kill outside it could never be collected), a little in from the rails.
+export function crateSpot(pos, inset = 45) {
+  return {
+    x: Math.min(Math.max(pos.x, PEN.l + inset), PEN.r - inset),
+    y: Math.min(Math.max(pos.y, PEN.t + inset), PEN.b - inset),
+  };
+}
 export function clampToPen(p) {
   const hl = 79.5 * p.scale, hw = 44 * p.scale; // half hull length and width in world units
   const s = Math.abs(Math.sin(p.angle)), c = Math.abs(Math.cos(p.angle));
