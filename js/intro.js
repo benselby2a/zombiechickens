@@ -28,7 +28,7 @@ export const TITLE = { x: W / 2, y: H / 2 - 30, scale: 1.8 };
 const CHICKEN_SPEED = 70; // px per second
 
 export const EVENTS = [
-  ["tankIn", T.tankIn0], ["fire", T.fire], ["hit", T.hit], ["thunder", T.thunder],
+  ["haunt", -PRE], ["tankIn", T.tankIn0], ["fire", T.fire], ["hit", T.hit], ["thunder", T.thunder],
   ["title", T.title], ["stamp", T.stamp],
 ].map(([name, t]) => ({ name, frame: Math.round((t + PRE) * FPS) }));
 export const eventsAt = (frame) => EVENTS.filter((e) => e.frame === frame).map((e) => e.name);

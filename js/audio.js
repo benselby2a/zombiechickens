@@ -104,3 +104,86 @@ export function playMusic(name) {
   if (music) music.stop();
   music = playCue(name);
 }
+
+// ---------------------------------------------------------------- haunting intro soundscape
+// Synthesised (no sample files): a low shivering drone, wind swells, a mournful two-note whine
+// and a deep boom on "WE WERE WRONG" (3 s in). Fades out as the scope opens (about 5.5 s).
+export function playHaunt() {
+  if (!ctx) return null;
+  resumeAudio();
+  const t0 = ctx.currentTime;
+  const out = ctx.createGain();
+  out.gain.value = 1;
+  out.connect(master);
+  const nodes = [];
+  const track = (n) => { nodes.push(n); return n; };
+  const env = (g, pts) => { g.gain.setValueAtTime(0.0001, t0); for (const [t, v] of pts) g.gain.linearRampToValueAtTime(Math.max(v, 0.0001), t0 + t); };
+
+  // drone: two slightly detuned saws, low-passed, with a slow swell
+  const dg = ctx.createGain();
+  const lp = ctx.createBiquadFilter();
+  lp.type = "lowpass"; lp.frequency.value = 180;
+  for (const f of [55, 55.8, 82.5]) {
+    const o = track(ctx.createOscillator());
+    o.type = "sawtooth"; o.frequency.value = f; o.connect(lp); o.start(t0);
+  }
+  lp.connect(dg).connect(out);
+  env(dg, [[2.2, 0.16], [3.0, 0.2], [4.6, 0.2], [6.0, 0]]);
+
+  // wind: looped noise through a band-pass that drifts up and down
+  const len = ctx.sampleRate * 2;
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const noise = track(ctx.createBufferSource());
+  noise.buffer = buf; noise.loop = true;
+  const bp = ctx.createBiquadFilter();
+  bp.type = "bandpass"; bp.Q.value = 2.5; bp.frequency.value = 450;
+  const lfo = track(ctx.createOscillator());
+  const lfoG = ctx.createGain();
+  lfo.frequency.value = 0.35; lfoG.gain.value = 260;
+  lfo.connect(lfoG).connect(bp.frequency);
+  const wg = ctx.createGain();
+  noise.connect(bp).connect(wg).connect(out);
+  env(wg, [[1.5, 0.22], [3.0, 0.1], [4.4, 0.3], [6.0, 0]]);
+  noise.start(t0); lfo.start(t0);
+
+  // mournful whine: a minor second apart, with vibrato and tremolo
+  const wh = ctx.createGain();
+  const vib = track(ctx.createOscillator());
+  const vibG = ctx.createGain();
+  vib.frequency.value = 5; vibG.gain.value = 5;
+  vib.connect(vibG);
+  for (const f of [622, 659]) {
+    const o = track(ctx.createOscillator());
+    o.type = "sine"; o.frequency.value = f; vibG.connect(o.frequency); o.connect(wh); o.start(t0 + 0.8);
+  }
+  wh.connect(out);
+  env(wh, [[0.8, 0], [2.4, 0.05], [3.0, 0.02], [5.0, 0.06], [6.0, 0]]);
+  vib.start(t0);
+
+  // boom on the red line
+  const boom = track(ctx.createOscillator());
+  const bg = ctx.createGain();
+  boom.type = "sine";
+  boom.frequency.setValueAtTime(70, t0 + 3.0);
+  boom.frequency.exponentialRampToValueAtTime(28, t0 + 4.6);
+  bg.gain.setValueAtTime(0.0001, t0);
+  bg.gain.setValueAtTime(0.0001, t0 + 2.98);
+  bg.gain.linearRampToValueAtTime(0.7, t0 + 3.03);
+  bg.gain.exponentialRampToValueAtTime(0.0001, t0 + 5.2);
+  boom.connect(bg).connect(out);
+  boom.start(t0);
+
+  const end = t0 + 6.2;
+  nodes.forEach((n) => { try { n.stop(end); } catch (e) { /* already scheduled */ } });
+  noise.stop(end);
+  return {
+    stop() { // quick fade, used when the intro is skipped
+      const t = ctx.currentTime;
+      out.gain.cancelScheduledValues(t);
+      out.gain.setValueAtTime(out.gain.value, t);
+      out.gain.linearRampToValueAtTime(0.0001, t + 0.25);
+    },
+  };
+}

@@ -2,7 +2,7 @@
 // All mutable state lives in G so render.js and tests can read it.
 import { W, H, STEP, DEG, rand, randInt, clamp } from "./config.js";
 import { img, mask } from "./assets.js";
-import { playCue, playMusic, toggleMute } from "./audio.js";
+import { playCue, playMusic, toggleMute, playHaunt } from "./audio.js";
 import { load, save } from "./storage.js";
 import { spriteMatrix, texturesCollide } from "./collision.js";
 import { Player, Hutch, Level, EnemyGen, Text, LEVELS, COST, BOSS_EVERY, prune } from "./entities.js";
@@ -119,6 +119,8 @@ export function beginIntro() {
 }
 
 export function skipIntro() {
+  if (haunt) haunt.stop();
+  haunt = null;
   G.screen = "menu";
   G.menuFade = 1;
   G.introFlash = 0;
@@ -126,7 +128,9 @@ export function skipIntro() {
   playMusic("happymenu");
 }
 
+let haunt = null; // the story-card soundscape, faded out if the intro is skipped
 const INTRO_EVENTS = {
+  haunt: () => { haunt = playHaunt(); },
   tankIn: () => playCue("rev"),
   fire: () => {
     playCue("gun2");

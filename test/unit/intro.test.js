@@ -11,7 +11,7 @@ test("a story card, then a 10 second scene", () => {
 test("every event fires exactly once, in order", () => {
   const seen = [];
   for (let f = 0; f < FRAMES; f++) seen.push(...eventsAt(f));
-  assert.deepEqual(seen, ["tankIn", "fire", "hit", "thunder", "title", "stamp"]);
+  assert.deepEqual(seen, ["haunt", "tankIn", "fire", "hit", "thunder", "title", "stamp"]);
   assert.ok(EVENTS.every((e) => e.frame < FRAMES));
 });
 
