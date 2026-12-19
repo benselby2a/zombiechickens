@@ -1,0 +1,17 @@
+name: Tests
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright (not saved to package.json)
+        run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - name: Unit and smoke tests
+        run: npm run check

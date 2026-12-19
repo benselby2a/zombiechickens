@@ -171,14 +171,19 @@ export class Hutch {
     this.scale = SCALE;
     this.angle = 0;
   }
-  loseLife() {
-    if (--this.lives <= 0) this.alive = false;
+  loseLife(n = 1) {
+    this.lives -= n;
+    if (this.lives <= 0) this.alive = false;
   }
 }
 
+// Every 5th level has a boss: the turkey boss art in the original was never used in play.
+export const BOSS_EVERY = 5;
+
 export class Level {
-  constructor(maxenemy, enemyspeed) {
+  constructor(maxenemy, enemyspeed, boss = false) {
     this.maxenemy = maxenemy;
+    this.bossAt = boss ? Math.floor(maxenemy / 2) : -1; // spawn index of the boss, -1 for none
     this.enemyspeed = enemyspeed;
     this.currentenemy = 0;
     this.kills = 0;
@@ -201,10 +206,13 @@ export const LEVELS = [
 
 const DEATH_SOUNDS = ["c0", "c2", "c3", "c4", "c5", "t0", "t1"];
 export const ENEMY_TYPES = [
-  { tex: "chick", scale: 0.3 * SCALE, squash: true, lives: 1 },
-  { tex: "chicken", scale: 0.6 * SCALE, squash: false, lives: 2 },
-  { tex: "turkey", scale: 0.6 * SCALE, squash: false, lives: 6 },
+  { tex: "chick", scale: 0.3 * SCALE, squash: true, lives: 1, damage: 1, value: 1 },
+  { tex: "chicken", scale: 0.6 * SCALE, squash: false, lives: 2, damage: 1, value: 1 },
+  { tex: "turkey", scale: 0.6 * SCALE, squash: false, lives: 6, damage: 1, value: 1 },
 ];
+// Slower and tougher than a turkey; costs a hutch two lives if it gets through.
+export const BOSS_TYPE = { tex: "turkeyboss", scale: 1.0 * SCALE, squash: false, lives: 10, damage: 2, value: 10 };
+export const bossLives = (tier) => BOSS_TYPE.lives + 4 * tier;
 
 export class EnemyGen {
   constructor() {
@@ -219,14 +227,17 @@ export class EnemyGen {
     this.enemies = temp;
     this.speed = s;
   }
-  spawnOne() {
+  // Returns the new enemy, or null if every slot is busy. tier = how many bosses came before.
+  spawnOne(boss = false, tier = 0) {
     const i = this.enemies.findIndex((e) => !e || !e.alive);
-    if (i >= 0) this.enemies[i] = this.makeEnemy();
+    if (i < 0) return null;
+    return (this.enemies[i] = this.makeEnemy(boss, tier));
   }
   // Enemies enter from a random corner and walk in a straight line across the field.
-  makeEnemy() {
+  makeEnemy(boss = false, tier = 0) {
     const v = randInt(100);
-    const type = v > 95 ? ENEMY_TYPES[2] : v > 85 ? ENEMY_TYPES[1] : ENEMY_TYPES[0];
+    const type = boss ? BOSS_TYPE : v > 95 ? ENEMY_TYPES[2] : v > 85 ? ENEMY_TYPES[1] : ENEMY_TYPES[0];
+    const lives = boss ? bossLives(tier) : type.lives;
     const n = rand();
     let x = 5, y = 5, angle = 100;
     if (n <= 0.25) { x = this.width - 25; y = 5; angle = 215; }
@@ -235,12 +246,16 @@ export class EnemyGen {
     return {
       pos: { x: x + randInt(30) - 5, y: y + randInt(30) - 5 },
       angle: (angle + randInt(40)) * DEG,
-      speed: rand() * this.speed + 0.1,
+      speed: (rand() * this.speed + 0.1) * (boss ? 0.7 : 1),
       alive: true,
       tex: type.tex,
       scale: type.scale,
       squashable: type.squash,
-      lives: type.lives,
+      lives,
+      maxLives: lives,
+      boss,
+      damage: type.damage, // hutch lives lost when it gets through
+      value: type.value, // score and points for killing it
       deathNoise: DEATH_SOUNDS[randInt(DEATH_SOUNDS.length)],
       mat: null, // collision matrix, refreshed each update
     };

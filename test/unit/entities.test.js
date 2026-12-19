@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Weapon, Player, Level, EnemyGen, COST, prune } from "../../js/entities.js";
+import { Weapon, Player, Level, Hutch, EnemyGen, COST, prune } from "../../js/entities.js";
 
 test("upgrades follow the original tables and stop at level 8", () => {
   const w = new Weapon();
@@ -57,4 +57,34 @@ test("prune keeps order and drops in place", () => {
   const a = [1, 2, 3, 4, 5];
   prune(a, (x) => x % 2);
   assert.deepEqual(a, [1, 3, 5]);
+});
+
+import { BOSS_EVERY, bossLives, BOSS_TYPE } from "../../js/entities.js";
+
+test("every 5th level plans one boss at its midpoint", () => {
+  assert.equal(new Level(14, 1, true).bossAt, 7);
+  assert.equal(new Level(14, 1).bossAt, -1);
+  assert.equal(BOSS_EVERY, 5);
+});
+
+test("bosses are tougher, slower, worth more and grow stronger each tier", () => {
+  const g = new EnemyGen();
+  g.setupEnemies(3, 1);
+  const boss = g.spawnOne(true, 2);
+  assert.equal(boss.boss, true);
+  assert.equal(boss.lives, bossLives(2));
+  assert.ok(boss.lives > bossLives(0));
+  assert.equal(boss.damage, 2);
+  assert.equal(boss.value, 10);
+  assert.equal(boss.tex, BOSS_TYPE.tex);
+  assert.equal(g.spawnOne().boss, false);
+});
+
+test("hutch loses several lives at once and dies at zero", () => {
+  const h = new Hutch(0, 0);
+  h.loseLife(2);
+  assert.equal(h.lives, 2);
+  assert.equal(h.alive, true);
+  h.loseLife(2);
+  assert.equal(h.alive, false);
 });

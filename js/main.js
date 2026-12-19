@@ -2,7 +2,7 @@
 // canvas scaling and the fixed-step loop. Exposes window.__zc for the smoke test.
 import { W, H, STEP } from "./config.js";
 import { loadImage, loadAllImages } from "./assets.js";
-import { loadAllSounds, playCue, playMusic, resumeAudio } from "./audio.js";
+import { loadEffects, loadMusic, playCue, playMusic, resumeAudio } from "./audio.js";
 import { ignoreHeldKeys, setOnAnyKey, beginFrame, endFrame } from "./input.js";
 import { initTouch, setHitButton, setOnFirstPointer } from "./touch.js";
 import { G, update, hitButton, startGame } from "./game.js";
@@ -59,10 +59,15 @@ async function init() {
   requestAnimationFrame(frame);
   await loadImage("t_zombiechickens", "assets/img/t_zombiechickens.png");
   const fonts = document.fonts ? document.fonts.load('19px "Comic Neue"').catch(() => {}) : null;
-  await Promise.all([loadAllImages(), loadAllSounds(), fonts]);
+  await Promise.all([loadAllImages(), loadEffects(), fonts]);
   loading = false;
+  loadMusic(); // background: the game is playable before the music arrives
 }
 init().catch((e) => { console.error(e); loading = false; });
+
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {}); // offline support is optional
+}
 
 // Test hook: run n updates synchronously, start the game, read state.
 window.__zc = { G, start, startGame, tick: (n = 1) => { for (let i = 0; i < n; i++) step(); } };

@@ -28,16 +28,27 @@ const CUES = {
   c5: { file: "c5", vol: -1200 },
   t0: { file: "t0", vol: -1200 },
   t1: { file: "t1", vol: -1200 },
+  siren: { file: "siren", vol: -600 },
   pickup: { file: "pickup", vol: 0 },
   upgrade: { file: "upgrade", vol: 100 },
 };
 
+import { load, save } from "./storage.js";
+
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 const ctx = AudioCtx ? new AudioCtx() : null;
 const master = ctx ? ctx.createGain() : null;
+const VOLUME = 0.8;
+let muted = load("muted", false);
 if (master) {
-  master.gain.value = 0.8;
+  master.gain.value = muted ? 0 : VOLUME;
   master.connect(ctx.destination);
+}
+export const isMuted = () => muted;
+export function toggleMute() {
+  muted = !muted;
+  save("muted", muted);
+  if (master) master.gain.value = muted ? 0 : VOLUME;
 }
 const buffers = {};
 const playing = {}; // cue name -> live instance count
@@ -52,7 +63,9 @@ async function loadSound(file) {
   }
 }
 
-export const loadAllSounds = () => Promise.all(Object.values(CUES).map((c) => loadSound(c.file)));
+// Effects load before the game starts; the two long music tracks load afterwards in the background.
+export const loadEffects = () => Promise.all(Object.values(CUES).filter((c) => !c.loop).map((c) => loadSound(c.file)));
+export const loadMusic = () => Promise.all(Object.values(CUES).filter((c) => c.loop).map((c) => loadSound(c.file)));
 
 export function resumeAudio() {
   if (ctx && ctx.state === "suspended") ctx.resume();
@@ -74,10 +87,11 @@ export function playCue(name) {
   return { name, stop: () => { try { src.stop(); } catch (e) { /* already stopped */ } } };
 }
 
+// Safe to call every update: does nothing while that track is playing, and starts it as soon as
+// its file has finished loading (playCue returns null until then).
 let music = null;
 export function playMusic(name) {
   if (music && music.name === name) return;
   if (music) music.stop();
   music = playCue(name);
 }
-export const musicPlaying = () => !!music;

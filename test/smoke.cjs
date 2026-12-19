@@ -34,19 +34,32 @@ const server = http.createServer((req, res) => {
     const s = (fn, arg) => page.evaluate(fn, arg);
     if ((await s(() => window.__zc.G.screen)) !== "menu") fail("did not reach menu");
 
+    await page.keyboard.press("KeyX");
+    await s(() => window.__zc.tick(2));
+    if ((await s(() => localStorage.getItem("zc_muted"))) !== "true") fail("X did not mute (or mute was not saved)");
+    await page.keyboard.press("KeyX");
+    await s(() => window.__zc.tick(2));
+    if ((await s(() => localStorage.getItem("zc_muted"))) !== "false") fail("X did not unmute");
+
     await page.keyboard.press("Enter");
     await s(() => window.__zc.tick(2));
     if ((await s(() => window.__zc.G.screen)) !== "game") fail("Enter did not start the game");
     await s(() => window.__zc.tick(200));
     if ((await s(() => window.__zc.G.currentlevel)) !== 0) fail("level 1 did not start");
 
-    // Play ~2 minutes of game time with the tank firing in circles.
+    // Play ~2 minutes of game time with the tank aiming at the nearest enemy.
     const stats = await s(() => {
       const { G, tick } = window.__zc;
       const t = performance.now();
       for (let i = 0; i < 7200; i++) {
-        G.player.turretAngle += 0.05;
-        G.player.fire(Math.trunc(G.now / 3) * 3);
+        const pl = G.player;
+        let near = null, best = Infinity;
+        for (const e of G.egen.enemies) {
+          const d = e && e.alive ? Math.hypot(e.pos.x - pl.pos.x, e.pos.y - pl.pos.y) : Infinity;
+          if (d < best) { best = d; near = e; }
+        }
+        if (near) pl.turretAngle = Math.atan2(near.pos.x - pl.pos.x, -(near.pos.y - pl.pos.y));
+        pl.fire(Math.trunc(G.now / 3) * 3);
         tick(1);
         if (G.screen !== "game") break;
       }
@@ -54,9 +67,25 @@ const server = http.createServer((req, res) => {
     });
     if (stats.score <= 0) fail(`no kills in 2 min of firing: ${JSON.stringify(stats)}`);
 
+    // Boss: jump to level 5 (index 4) with slow enemies and wait for the boss to spawn.
+    await s(() => { const { G } = window.__zc; G.currentlevel = 4; G.rest = -1; G.egen.setupEnemies(G.levels[4].maxenemy, 0.01); });
+    const boss = await s(() => {
+      const { G, tick } = window.__zc;
+      for (let i = 0; i < 4000; i++) {
+        tick(1);
+        const b = G.egen.enemies.find((e) => e && e.alive && e.boss);
+        if (b) return { lives: b.lives, alert: G.bossAlert > G.now };
+      }
+      return null;
+    });
+    if (!boss || !boss.alert) fail(`no boss on level 5: ${JSON.stringify(boss)}`);
+    await page.waitForTimeout(150); // let the renderer draw the boss and its health bar
+
     await s(() => { const { G, tick } = window.__zc; G.screen = "game"; G.hutches.forEach((h) => { h.alive = false; }); tick(1); });
     if ((await s(() => window.__zc.G.screen)) !== "over") fail("game over not reached");
     await s(() => window.__zc.tick(1));
+    const best = await s(() => JSON.parse(localStorage.getItem("zc_best") || "null"));
+    if (!best || best.score <= 0) fail(`best score not saved: ${JSON.stringify(best)}`);
     await page.keyboard.press("Escape");
     await s(() => window.__zc.tick(1));
     if ((await s(() => window.__zc.G.screen)) !== "menu") fail("Escape did not return to menu");
@@ -79,6 +108,11 @@ const server = http.createServer((req, res) => {
       return Math.hypot(G.player.pos.x - p0.x, G.player.pos.y - p0.y);
     });
     if (moved < 20) fail(`drive stick barely moved the tank (${moved.toFixed(1)}px)`);
+    const swOk = await page.evaluate(async () => {
+      const r = await navigator.serviceWorker.getRegistration();
+      return !!r;
+    });
+    if (!swOk) fail("service worker not registered");
     if (errors.length) fail(errors.join("\n"));
     console.log(`smoke ok in ${((Date.now() - t0) / 1000).toFixed(1)}s (2 min of play simulated in ${stats.ms.toFixed(0)}ms, level ${stats.level + 1}, score ${stats.score})`);
   } catch (e) {

@@ -2,9 +2,10 @@
 // All mutable state lives in G so render.js and tests can read it.
 import { W, H, STEP, DEG, rand, randInt, clamp } from "./config.js";
 import { img, mask } from "./assets.js";
-import { playCue, playMusic, musicPlaying } from "./audio.js";
+import { playCue, playMusic, toggleMute } from "./audio.js";
+import { load, save } from "./storage.js";
 import { spriteMatrix, texturesCollide } from "./collision.js";
-import { Player, Hutch, Level, EnemyGen, Text, LEVELS, COST, prune } from "./entities.js";
+import { Player, Hutch, Level, EnemyGen, Text, LEVELS, COST, BOSS_EVERY, prune } from "./entities.js";
 import { down, released, pad, padDown, padReleased } from "./input.js";
 import { touch, stickVector, takeActions, isTouchUI } from "./touch.js";
 
@@ -30,6 +31,9 @@ export const G = {
   blood: [],
   currentpickup: null, // image key of the pickup banner
   fences: [],
+  best: load("best", { score: 0, level: 0 }), // saved between visits
+  newBest: false, // the run that just ended beat the saved best
+  bossAlert: 0, // time until which the "BOSS" warning shows
 };
 
 export const LIMITS = { top: H * 0.17, bottom: H * 0.77, left: W * 0.16, right: W * 0.82 };
@@ -42,7 +46,7 @@ function setupGame() {
   G.crates = CRATES.map(([name, text], id) => ({
     id, name, text, pos: { x: 0, y: 0 }, scale: 0.14, angle: rand() * Math.PI * 2, visible: false,
   }));
-  G.levels = LEVELS.map(([n, s]) => new Level(n, s));
+  G.levels = LEVELS.map(([n, s], i) => new Level(n, s, (i + 1) % BOSS_EVERY === 0));
   G.scrolling = ["t_desckinetic", "t_descpower", "t_desctactics"].map((t) => new Text(t, 0.8));
   G.scrolling.push(new Text("t_upgradeavailable", 0.6));
   G.fences = [
@@ -64,7 +68,18 @@ export function startGame() {
   playMusic("happygame");
 }
 
+// Saves the run's score if it beats the stored best. Called once when a run ends.
+function recordBest() {
+  const score = G.player.score;
+  G.newBest = score > G.best.score;
+  if (G.newBest) {
+    G.best = { score, level: G.currentlevel + 1 };
+    save("best", G.best);
+  }
+}
+
 export function backToMenu() {
+  if (G.screen === "game") recordBest();
   G.screen = "menu";
   G.endtime = G.now;
   playMusic("happymenu");
@@ -74,10 +89,11 @@ const level = () => G.levels[G.currentlevel];
 
 // ---------------------------------------------------------------- on-screen buttons
 // Rectangles in game space, shared by render.js (drawing) and hitButton (taps/clicks).
+export const MUTE_BUTTON = { action: "mute", x: W - 68, y: 8, w: 60, h: 48 };
 export function buttons() {
-  if (G.screen === "menu") return [{ action: "start", x: 0, y: 0, w: W, h: H }];
-  if (G.screen === "over") return [{ action: "menu", x: 0, y: 0, w: W, h: H }];
-  const list = [{ action: "pause", x: W / 2 - 40, y: 8, w: 80, h: 56 }];
+  if (G.screen === "menu") return [MUTE_BUTTON, { action: "start", x: 0, y: 0, w: W, h: H }];
+  if (G.screen === "over") return [MUTE_BUTTON, { action: "menu", x: 0, y: 0, w: W, h: H }];
+  const list = [MUTE_BUTTON, { action: "pause", x: W / 2 - 40, y: 8, w: 80, h: 56 }];
   if (G.paused) list.push({ action: "menu", x: W / 2 - 110, y: H / 2 + 90, w: 220, h: 64 });
   else if (isTouchUI()) {
     for (let i = 0; i < 3; i++) list.push({ action: `upgrade${i}`, x: W - 250, y: 80 + i * 66, w: 230, h: 56 });
@@ -92,7 +108,8 @@ export function hitButton(x, y) {
 
 function handleActions() {
   for (const a of takeActions()) {
-    if (a === "start" && G.screen === "menu") startGame();
+    if (a === "mute") toggleMute();
+    else if (a === "start" && G.screen === "menu") startGame();
     else if (a === "menu" && G.screen !== "menu") backToMenu();
     else if (a === "pause" && G.screen === "game") G.paused = !G.paused;
     else if (a.startsWith("upgrade") && G.screen === "game" && !G.paused) buyUpgrade(Number(a.slice(7)));
@@ -171,6 +188,7 @@ function controlPlayer() {
 // ---------------------------------------------------------------- level flow
 function manageGame() {
   if (G.hutches.every((h) => !h.alive)) {
+    recordBest();
     G.screen = "over";
     G.endtime = G.now;
     playMusic("happymenu");
@@ -190,8 +208,13 @@ function manageGame() {
   } else if (lvl.currentenemy < lvl.maxenemy && rand() < 0.03) {
     const limit = clamp(randInt(Math.trunc(lvl.maxenemy / 10) + 1), 1, 200);
     for (let i = 0; i < limit && lvl.currentenemy < lvl.maxenemy; i++) {
-      G.egen.spawnOne();
+      const boss = lvl.currentenemy === lvl.bossAt;
+      const e = G.egen.spawnOne(boss, Math.floor(G.currentlevel / BOSS_EVERY));
       lvl.currentenemy++;
+      if (e && e.boss) {
+        G.bossAlert = G.now + 3000;
+        playCue("siren");
+      }
     }
   }
 }
@@ -250,10 +273,10 @@ function dropCrate(pos, prob) {
 
 function enemyKilled(e, sound, hit, crateChance) {
   playCue(sound);
-  G.player.points++;
-  G.player.score++;
+  G.player.points += e.value;
+  G.player.score += e.value;
   level().killEnemy();
-  if (inField(e)) dropCrate(hit, crateChance);
+  if (inField(e)) dropCrate(hit, e.boss ? 100 : crateChance); // bosses always drop a crate
 }
 
 // Every live shell can hit one enemy per update (the original stopped at one hit per frame).
@@ -324,6 +347,7 @@ function crateAction(c) {
   else if (c.id === 3) {
     for (const e of G.egen.enemies) {
       if (e && e.alive && rand() > 0.33) {
+        if (e.boss && (e.lives -= 5) > 0) continue; // a bomb only wounds a boss
         e.alive = false;
         addExplosion(e.pos, 5, 20, 500, "exp");
         addBlood(e.pos, "blood", 5000);
@@ -347,7 +371,7 @@ function hutchCollisions() {
       if (!hit) continue;
       G.egen.killEnemy(i);
       level().killEnemy();
-      h.loseLife();
+      h.loseLife(e.damage);
       playCue("bang");
       addExplosion(hit, 10, 25, 2000, "huthit");
       return;
@@ -426,6 +450,7 @@ function updateFog() {
 export function update() {
   G.now += STEP;
   handleActions();
+  if (released("KeyX")) toggleMute();
   if (released("Escape") || padReleased(0, 8)) {
     if (G.screen !== "menu") backToMenu();
   }
@@ -438,13 +463,14 @@ export function update() {
 
   if (G.screen !== "game") {
     updateFog();
-    if (!musicPlaying()) playMusic("happymenu");
+    playMusic("happymenu");
     const go = released("Enter", "Space") || padReleased(0, 9) || padReleased(0, 0);
     if (go) G.screen === "menu" ? startGame() : backToMenu();
     if (rand() < 0.05) addBlood({ x: rand() * W, y: rand() * H }, "blood", 5000);
   } else {
     if (released("KeyP") || padReleased(0, 9)) G.paused = !G.paused;
     if (!G.paused) {
+      playMusic("happygame");
       controlPlayer();
       manageGame();
       moveAll();

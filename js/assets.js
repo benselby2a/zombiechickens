@@ -3,7 +3,7 @@
 export const img = {};
 
 const IMG_NAMES = [
-  "base", "turret", "egg", "chick", "chicken", "turkey", "hut", "fencevert", "fencehoriz",
+  "base", "turret", "egg", "chick", "chicken", "turkey", "turkeyboss", "hut", "fencevert", "fencehoriz",
   "grass", "blood", "eggsplat", "exp", "pickup", "huthit", "sight", "fog", "rain",
 ];
 const TEXT_NAMES = [

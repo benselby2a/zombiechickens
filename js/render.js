@@ -2,7 +2,8 @@
 // game rules (except clearing the one-frame lightning flash).
 import { W, H, DEG, FONT, SMALL_FONT, BIG_FONT, SCALE, clamp01, half } from "./config.js";
 import { img, tinted } from "./assets.js";
-import { G, buttons, UPGRADE_NAMES, COST } from "./game.js";
+import { G, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON } from "./game.js";
+import { isMuted } from "./audio.js";
 import { touch, STICK_RADIUS, isTouchUI } from "./touch.js";
 import { pad } from "./input.js";
 
@@ -99,10 +100,16 @@ function drawMenu() {
       goal]
     : ["HOW TO PLAY (KEYBOARD)",
       "Drive: ARROW KEYS or W A S D      Fire: SPACE      Turn turret: N / M or Q / E",
-      "Upgrades: 1 Kinetic, 2 Power, 3 Tactics (once you have the points)      Pause: P      Menu: ESC",
+      "Upgrades: 1 Kinetic, 2 Power, 3 Tactics (once you have the points)",
+      "Pause: P      Mute: X      Menu: ESC      Every 5th level has a BOSS!",
       pad(0) ? "Gamepad: left stick drive, right stick aim, RT fire, X / Y / B upgrades, START pause" : null,
       goal].filter(Boolean);
-  controlsPanel(lines, 380);
+  controlsPanel(lines, 365);
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (isTouchUI() && !standalone) {
+    text("Tip: tap Share, then 'Add to Home Screen' to play full screen", W / 2, H - 70, "#ffe0a0", { align: "center" });
+  }
+  if (G.best.score > 0) text(`Best: ${G.best.score}  (level ${G.best.level})`, W / 2, 335, "#ffe0a0", { align: "center", font: `26px ${FONT}` });
   text("Coding: Ben Selby, Sound Effects: Tareq + Owen, Textures: Owen", W / 2, H - 34, "#ff6060", { align: "center" });
 }
 
@@ -113,6 +120,7 @@ function drawOver() {
   text(String(G.player.score), W * 0.4, H - 340, G.player.css, { font: BIG_FONT });
   ctx.drawImage(img.t_levelstat, W * 0.4, 450);
   drawNumber(G.currentlevel + 1, W * 0.46, W * 0.49, H * 0.83, 1);
+  text(G.newBest ? "NEW BEST SCORE!" : `Best: ${G.best.score}  (level ${G.best.level})`, W / 2, 30, G.newBest ? "#ffe060" : "#ffe0a0", { align: "center", font: `32px ${FONT}` });
   const how = isTouchUI() ? "Tap anywhere" : "Press ENTER or ESC";
   text(`${how} to return to the menu`, W / 2, H - 50, "white", { align: "center", font: `24px ${FONT}` });
 }
@@ -138,6 +146,15 @@ function drawField() {
     if (e && e.alive) {
       const t = img[e.tex];
       sprite(t, e.pos.x, e.pos.y, e.angle, half(t.width), half(t.height), e.scale, 1, e.angle < Math.PI);
+    }
+  }
+  for (const e of G.egen.enemies) {
+    if (e && e.alive && e.boss) {
+      const w = 90, x = e.pos.x - w / 2, y = e.pos.y - 85;
+      ctx.fillStyle = "rgba(0,0,0,0.7)";
+      ctx.fillRect(x - 2, y - 2, w + 4, 12);
+      ctx.fillStyle = "#e03030";
+      ctx.fillRect(x, y, (w * Math.max(0, e.lives)) / e.maxLives, 8);
     }
   }
   for (const c of G.crates) if (c.visible) centred(img.crate, c.pos.x, c.pos.y, c.scale, op, c.angle);
@@ -177,6 +194,10 @@ function drawHud() {
 
 function drawOverlay() {
   const now = G.now;
+  if (G.bossAlert > now) {
+    const pulse = 0.65 + 0.35 * Math.sin(now / 90);
+    text("BOSS INCOMING!", W / 2, 150, "#ff3030", { font: `bold 64px ${FONT}`, align: "center", alpha: pulse * clamp01((G.bossAlert - now) / 500) });
+  }
   if (G.rest > 0) {
     const a = (G.rest - now) / 5000;
     centred(img.t_level, W * 0.47, H * 0.7, 1.5, a);
@@ -221,6 +242,31 @@ function drawButtons() {
       ctx.restore();
     }
   }
+}
+
+function drawMuteButton() {
+  const { x, y, w, h } = MUTE_BUTTON;
+  roundRect(x, y, w, h, 12, "rgba(0,0,0,0.5)", "rgba(255,255,255,0.7)");
+  ctx.save();
+  ctx.fillStyle = ctx.strokeStyle = "white";
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  const cx = x + 20, cy = y + h / 2;
+  ctx.beginPath(); // speaker
+  ctx.moveTo(cx - 8, cy - 5); ctx.lineTo(cx - 2, cy - 5); ctx.lineTo(cx + 6, cy - 12);
+  ctx.lineTo(cx + 6, cy + 12); ctx.lineTo(cx - 2, cy + 5); ctx.lineTo(cx - 8, cy + 5);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  if (isMuted()) {
+    ctx.moveTo(cx + 12, cy - 7); ctx.lineTo(cx + 24, cy + 7);
+    ctx.moveTo(cx + 24, cy - 7); ctx.lineTo(cx + 12, cy + 7);
+  } else {
+    ctx.arc(cx + 6, cy, 9, -0.9, 0.9);
+    ctx.moveTo(cx + 6 + 16 * Math.cos(0.9), cy + 16 * Math.sin(0.9));
+    ctx.arc(cx + 6, cy, 16, 0.9, -0.9, true);
+  }
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawStick(s, def) {
@@ -281,4 +327,5 @@ export function render(splash) {
     if (G.paused) centred(img.t_paused, W / 2, H / 2, 1.5);
     drawButtons();
   }
+  drawMuteButton();
 }
