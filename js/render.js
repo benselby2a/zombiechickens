@@ -226,6 +226,7 @@ function drawEnemy(e) {
   const w = Math.sin(e.age * (quick ? 0.5 : 0.26) + e.phase);
   const bob = 1 + (quick ? 0.1 : e.boss ? 0.02 : 0.045) * w;
   let t = img[e.tex];
+  if (e.tint) t = tinted(t, ...e.tint);
   if (e.boss) {
     const r = e.lives / e.maxLives;
     if (r < 0.34) t = tinted(t, 1, 0.5, 0.45);

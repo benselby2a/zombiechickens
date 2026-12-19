@@ -6,7 +6,7 @@ import { playCue, playMusic, toggleMute, playHaunt, nudgeVolume, setLoops, playH
 import { load, save } from "./storage.js";
 import { spriteMatrix, texturesCollide } from "./collision.js";
 import { planWaves } from "./waves.js";
-import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune, hitStop, comboMultiplier } from "./entities.js";
+import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune, hitStop, comboMultiplier, zigStep } from "./entities.js";
 import { down, released, pad, padDown, padReleased } from "./input.js";
 import { touch, stickVector, takeActions, isTouchUI } from "./touch.js";
 import { view } from "./view.js";
@@ -367,7 +367,7 @@ function manageGame() {
     return;
   }
   const lvl = level();
-  if (G.currentlevel < 0 || lvl.done) {
+  if (G.currentlevel < 0 || (lvl.done && !G.egen.enemies.some((e) => e && e.alive))) { // (a level is not over while splitter chicks are still running)
     G.warn = null;
     if (G.rest === -1) {
       G.rest = G.now + 5000;
@@ -401,6 +401,7 @@ function startWaves(lvl) {
 // (after a warning horn), then a pause before the next group. See js/waves.js for the plan.
 function spawnWaves(lvl) {
   if (G.waveFor !== lvl) startWaves(lvl);
+  G.egen.levelIndex = G.currentlevel;
   const w = G.waves[G.waveI];
   G.warn = null;
   if (!w) return;
@@ -462,8 +463,9 @@ function moveAll() {
     e.age++;
     if (e.flash > 0) e.flash--;
     if (e.boss && e.lives < e.maxLives / 2 && G.frame % 8 === 0) fx.puff(e.pos.x + (rand() - 0.5) * 40, e.pos.y + (rand() - 0.5) * 40, { r: 10, life: 50, a: 0.3, grow: 0.5, color: "50,45,45" });
-    e.pos.x += Math.sin(e.angle) * e.speed;
-    e.pos.y -= Math.cos(e.angle) * e.speed;
+    const z = zigStep(e);
+    e.pos.x += Math.sin(e.angle) * e.speed + Math.cos(e.angle) * z;
+    e.pos.y += -Math.cos(e.angle) * e.speed + Math.sin(e.angle) * z;
     const m = mask(img[e.tex]);
     e.mat = spriteMatrix(m.w, m.h, e.angle, e.scale, e.pos.x, e.pos.y);
   }
@@ -514,6 +516,11 @@ function markKill(e) {
   fx.corpse(e);
 }
 
+// Chicks from a splitter are extra: only the level's own enemies count towards finishing it.
+function countKill(e) {
+  if (!e.bonus) level().killEnemy();
+}
+
 function enemyKilled(e, sound, hit, crateChance) {
   playCue(sound, 0.12);
   G.freeze = Math.max(G.freeze, hitStop(e));
@@ -522,7 +529,12 @@ function enemyKilled(e, sound, hit, crateChance) {
   fx.killFx(mult > 1 ? { ...e, value: e.value * mult } : e, hit);
   G.player.points += e.value; // upgrade points are never multiplied
   G.player.score += e.value * mult;
-  level().killEnemy();
+  countKill(e);
+  if (e.split && !e.boss) { // a splitter bursts into chicks
+    const kids = G.egen.spawnChicks(e);
+    for (const c of kids) { const m = mask(img[c.tex]); c.mat = spriteMatrix(m.w, m.h, c.angle, c.scale, c.pos.x, c.pos.y); }
+    fx.ring(e.pos.x, e.pos.y, 90, "190,120,255", 22);
+  }
   if (inField(e)) dropCrate(hit, e.boss ? 100 : crateChance); // bosses always drop a crate
 }
 
@@ -603,7 +615,7 @@ function crateAction(c) {
         markKill(e);
         addExplosion(e.pos, 5, 20, 500, "exp");
         addBlood(e.pos, "blood", 5000);
-        level().killEnemy();
+        countKill(e);
       }
     }
     addExplosion(c.pos, 3, 50, 4000, "exp");
@@ -623,7 +635,7 @@ function hutchCollisions() {
       const hit = texturesCollide(m, em, hm, h.mat);
       if (!hit) continue;
       G.egen.killEnemy(i);
-      level().killEnemy();
+      countKill(e);
       h.loseLife(e.damage);
       h.hit = 12;
       fx.hutchHitFx(hit);
@@ -654,7 +666,7 @@ function removeEscapedEnemies() {
     const m = 140; // enemies spawn 30 outside the view; they are dropped once well past an edge
     if (e && e.alive && (e.pos.y > view.y1 + m || e.pos.x < view.x0 - m || e.pos.x > view.x1 + m || e.pos.y < view.y0 - m)) {
       G.egen.killEnemy(i);
-      level().killEnemy();
+      countKill(e);
     }
   });
 }

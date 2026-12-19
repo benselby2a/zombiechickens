@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Weapon, Player, Level, Hutch, EnemyGen, COST, prune, hitStop } from "../../js/entities.js";
+import { Weapon, Player, Level, Hutch, EnemyGen, COST, prune, hitStop, enemyType, zigStep, ENEMY_TYPES } from "../../js/entities.js";
 
 test("upgrades follow the original tables and stop at level 8", () => {
   const w = new Weapon();
@@ -108,4 +108,38 @@ test("hit-stop grows with enemy size", () => {
   const f = (tex, boss = false) => hitStop({ tex, boss });
   assert.equal(f("chick"), 0);
   assert.ok(f("chicken") < f("turkey") && f("turkey") < f("turkeyboss", true));
+});
+
+test("runners and splitters only appear from their levels", () => {
+  const kinds = (lvl) => new Set(Array.from({ length: 100 }, (_, v) => enemyType(lvl, v)));
+  const tints = (lvl) => [...kinds(lvl)].filter((t) => t.tint).length;
+  assert.equal(tints(0), 0);
+  assert.equal(tints(1), 0);
+  assert.equal(tints(2), 1); // runner
+  assert.equal(tints(4), 1);
+  assert.equal(tints(5), 2); // runner and splitter
+  assert.ok(kinds(0).size === 3 && kinds(5).size === 5);
+});
+
+test("a runner's zig-zag stays within a narrow lane", () => {
+  const e = { zig: 2.5, phase: 1.3, age: 0 };
+  let off = 0, max = 0;
+  for (; e.age < 600; e.age++) { off += zigStep(e); max = Math.max(max, Math.abs(off - 0)); }
+  assert.ok(max < 60, `drifted ${max}`);
+  assert.equal(zigStep({ zig: 0, phase: 0, age: 5 }), 0);
+});
+
+test("a dead splitter bursts into three bonus chicks, taking free slots first", () => {
+  const g = new EnemyGen();
+  g.levelIndex = 6;
+  g.setupEnemies(2, 1);
+  const parent = g.build(ENEMY_TYPES[4], false, 0, 600, 300, 0);
+  parent.pos = { x: 600, y: 300 };
+  g.enemies[0] = parent;
+  parent.alive = false;
+  const kids = g.spawnChicks(parent);
+  assert.equal(kids.length, 3);
+  assert.ok(kids.every((k) => k.bonus && k.alive && k.tex === "chick"));
+  assert.equal(g.enemies[0], kids[0]); // reused the dead slot
+  assert.equal(g.enemies.length, 3); // the third chick needed a new slot beyond the level's own
 });
