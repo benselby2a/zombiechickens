@@ -10,6 +10,7 @@ import { view } from "./view.js";
 import { FX } from "./fx.js";
 import { canFullscreen, isFullscreen } from "./fullscreen.js";
 import * as rfx from "./render_fx.js";
+import { comboMultiplier } from "./entities.js";
 import { themeFor } from "./themes.js";
 import { VERSION } from "./version.js";
 import { drawTankEyes } from "./tank_art.js";
@@ -308,7 +309,27 @@ function drawCombo() {
   const left = 1600 - (G.now - G.comboAt);
   if (G.combo < 2 || left <= 0) return;
   const pop = 1 + 0.25 * clamp01((left - 1450) / 150);
-  text(`${G.combo} KILL COMBO!`, W / 2, view.t + 126, "#ffd040", { font: `bold ${Math.round(30 * pop)}px ${FONT}`, align: "center", alpha: clamp01(left / 400), stroke: "rgba(60,20,0,0.8)" });
+  const mult = comboMultiplier(G.combo);
+  const y = view.t + 126, a = clamp01(left / 400);
+  text(`${G.combo} KILL COMBO!`, W / 2, y, mult > 1 ? "#ff9a40" : "#ffd040", { font: `bold ${Math.round(30 * pop)}px ${FONT}`, align: "center", alpha: a, stroke: "rgba(60,20,0,0.8)" });
+  if (mult > 1) text(`SCORE x${mult}`, W / 2, y + 38, "#fff2a0", { font: `bold 22px ${FONT}`, align: "center", alpha: a, stroke: "rgba(60,20,0,0.8)" });
+  ctx.fillStyle = `rgba(255,208,64,${0.8 * a})`; // time left to keep the streak going
+  ctx.fillRect(W / 2 - 70, y + (mult > 1 ? 70 : 38), 140 * clamp01(left / 1600), 5);
+}
+
+// Red glow in the corners a surge is about to come from, with a warning line.
+function drawSurgeWarning() {
+  if (!G.warn) return;
+  const pulse = 0.55 + 0.35 * Math.sin(G.now / 90);
+  for (const c of G.warn) {
+    const x = c === 1 || c === 2 ? W : 0, y = c >= 2 ? H : 0;
+    const g = ctx.createRadialGradient(x, y, 20, x, y, 420);
+    g.addColorStop(0, `rgba(255,40,30,${0.6 * pulse})`);
+    g.addColorStop(1, "rgba(255,40,30,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(x - 420, y - 420, 840, 840);
+  }
+  text("SURGE INCOMING!", W / 2, H * 0.3, "#ff5040", { font: `bold 44px ${FONT}`, align: "center", alpha: pulse + 0.3, stroke: "rgba(40,0,0,0.9)" });
 }
 
 // Banner after the last enemy of a level is gone.
@@ -620,6 +641,7 @@ export function render(splash) {
     drawHud();
     drawLevelBar();
     drawBossBar();
+    drawSurgeWarning();
     drawCombo();
     drawOverlay();
     drawLevelClear();

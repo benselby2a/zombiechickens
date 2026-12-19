@@ -30,6 +30,7 @@ const PRECACHE = [
   "js/touch.js",
   "js/version.js",
   "js/view.js",
+  "js/waves.js",
   "assets/apple-touch-icon.png",
   "assets/favicon-32.png",
   "assets/favicon-48.png",

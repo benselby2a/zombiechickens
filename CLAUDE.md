@@ -20,6 +20,7 @@ Static site, no build step: GitHub Pages serves `main` from the repo root. Singl
 | `js/game.js` | all mutable state in `G`, `update()`, level flow, collisions, on-screen button rects (`buttons()`). |
 | `js/view.js` | the visible area: the 1280x720 world is always fully shown, and the view grows past it to fill any window shape. UI anchors to `view.l/r/t/b`. Pure, unit tested. |
 | `js/fx.js` | effects state (particles, smoke, rings, floating text, scorch marks, lights, screen shake) and event helpers like `killFx`. Pure, unit tested. |
+| `js/waves.js` | level pacing: `planWaves(level, total)` gives calm trickles and warned surges from one corner (two from level 10); `spawnWaves` in game.js walks it. Pure, unit tested. |
 | `js/themes.js` | look per level (ground tint, light, weather, fog); every 2 levels, boss levels are a blood moon. Pure, unit tested. |
 | `js/intro.js` | the opening sequence timeline (story card then 10 s scope scene) (`sceneAt(t)`, event frames). Pure, unit tested. |
 | `js/render_intro.js` | draws the scope intro and the title with its RELOADED stamp (also used on the menu). |
@@ -55,7 +56,7 @@ Pause menu (Esc or P, or the pause button): resume, restart, quit, volume. Art i
 
 The tank is kept inside the fence pen (`clampToPen`, shells and enemies pass through). The menu is drawn in the game world (dusk field, idling tank, wandering chickens). Level bar at top centre; upgrade buttons (touch) sit under the score panel on the left.
 
-Visuals: enemies waddle (`e.phase`), hutches crack and burn as they lose lives, tank treads animate (`p.tread`) and leave tread marks, kills leave fading corpses (`FX.tracks/corpses`), a boss gets a title card and health bar, kills in quick succession show a combo (display only), hit-stop on kills (`G.freeze`, `hitStop(e)`) and a red edge pulse when a hutch is hit (`G.hurtAt`), `playCue(name, vary)` randomises pitch, clearing a level shows a banner and confetti.
+Visuals: enemies waddle (`e.phase`), hutches crack and burn as they lose lives, tank treads animate (`p.tread`) and leave tread marks, kills leave fading corpses (`FX.tracks/corpses`), a boss gets a title card and health bar, kills in quick succession show a combo (x2 at 5, x3 at 15, x4 at 30: multiplies score only, not points; `comboMultiplier`; a hutch life lost resets it), hit-stop on kills (`G.freeze`, `hitStop(e)`) and a red edge pulse when a hutch is hit (`G.hurtAt`), `playCue(name, vary)` randomises pitch, clearing a level shows a banner and confetti.
 
 The tank is drawn in code (`js/tank_art.js`: cartoon base, turret and googly eyes); the menu shows the build number (commit count, set by `npm run sw` via `tools/stamp_version.mjs`, so run it right before committing) and time.
 

@@ -230,23 +230,24 @@ export class EnemyGen {
     this.speed = s;
   }
   // Returns the new enemy, or null if every slot is busy. tier = how many bosses came before.
-  spawnOne(boss = false, tier = 0) {
+  spawnOne(boss = false, tier = 0, corner = null) {
     const i = this.enemies.findIndex((e) => !e || !e.alive);
     if (i < 0) return null;
-    return (this.enemies[i] = this.makeEnemy(boss, tier));
+    return (this.enemies[i] = this.makeEnemy(boss, tier, corner));
   }
   // Enemies appear just outside a random corner of the original 1280x720 field (not the far edge
   // of a wide window) and fade in as they walk across it in a straight line.
-  makeEnemy(boss = false, tier = 0) {
+  makeEnemy(boss = false, tier = 0, corner = null) {
     const v = randInt(100);
     const type = boss ? BOSS_TYPE : v > 95 ? ENEMY_TYPES[2] : v > 85 ? ENEMY_TYPES[1] : ENEMY_TYPES[0];
     const lives = boss ? bossLives(tier) : type.lives;
     const n = rand();
     const out = 30;
     let x = -out, y = -out, angle = 100;
-    if (n <= 0.25) { x = W + out; y = -out; angle = 215; }
-    else if (n <= 0.5) { x = W + out; y = H + out; angle = 285; }
-    else if (n <= 0.75) { x = -out; y = H + out; angle = 30; }
+    const c = corner ?? (n <= 0.25 ? 1 : n <= 0.5 ? 2 : n <= 0.75 ? 3 : 0); // 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left
+    if (c === 1) { x = W + out; y = -out; angle = 215; }
+    else if (c === 2) { x = W + out; y = H + out; angle = 285; }
+    else if (c === 3) { x = -out; y = H + out; angle = 30; }
     return {
       pos: { x: x + randInt(30) - 5, y: y + randInt(30) - 5 },
       angle: (angle + randInt(40)) * DEG,
@@ -302,3 +303,6 @@ export function clampToPen(p) {
 
 // Frames the game holds still when this enemy dies (hit-stop): bigger enemies hit harder.
 export const hitStop = (e) => (e.boss ? 6 : e.tex === "turkey" ? 2 : e.tex === "chicken" ? 1 : 0);
+
+// Score multiplier for a kill streak (points for upgrades are not multiplied).
+export const comboMultiplier = (n) => (n >= 30 ? 4 : n >= 15 ? 3 : n >= 5 ? 2 : 1);

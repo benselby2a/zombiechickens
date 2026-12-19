@@ -2,10 +2,11 @@
 // All mutable state lives in G so render.js and tests can read it.
 import { W, H, STEP, DEG, rand, randInt, clamp } from "./config.js";
 import { img, mask } from "./assets.js";
-import { playCue, playMusic, toggleMute, playHaunt, nudgeVolume, setLoops } from "./audio.js";
+import { playCue, playMusic, toggleMute, playHaunt, nudgeVolume, setLoops, playHorn } from "./audio.js";
 import { load, save } from "./storage.js";
 import { spriteMatrix, texturesCollide } from "./collision.js";
-import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune, hitStop } from "./entities.js";
+import { planWaves } from "./waves.js";
+import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune, hitStop, comboMultiplier } from "./entities.js";
 import { down, released, pad, padDown, padReleased } from "./input.js";
 import { touch, stickVector, takeActions, isTouchUI } from "./touch.js";
 import { view } from "./view.js";
@@ -21,6 +22,8 @@ export const G = {
   kills: 0, // total this run, shown on the game over screen
   combo: 0, // kills in quick succession (display only)
   comboAt: 0,
+  waveFor: null, waves: [], waveI: 0, waveLeft: -1, waveAt: 0, // this level's spawn timeline (js/waves.js) and where it is
+  warn: null, hornFor: -1, // corners about to surge (drives the warning glow) and the wave the horn sounded for
   freeze: 0, // frames of hit-stop left: the simulation holds still for a moment on a big hit
   hurtAt: -1e9, // when a hutch last took damage (red edge pulse)
   clearAt: -1e9, // when the last level was cleared (banner)
@@ -92,7 +95,7 @@ export function startGame(resume = false) {
   fx.resetFx();
   Object.assign(G, {
     screen: "game", paused: false, displayBorder: false, blood: [], particles: [],
-    kills: 0, combo: 0, comboAt: 0, clearAt: -1e9, menuFade: 1, freeze: 0, hurtAt: -1e9,
+    kills: 0, combo: 0, comboAt: 0, clearAt: -1e9, menuFade: 1, freeze: 0, hurtAt: -1e9, warn: null,
     currentpickup: null, currentlevel: saved ? saved.level - 1 : -1, rest: G.now + 2500,
   });
   playMusic("happygame");
@@ -365,6 +368,7 @@ function manageGame() {
   }
   const lvl = level();
   if (G.currentlevel < 0 || lvl.done) {
+    G.warn = null;
     if (G.rest === -1) {
       G.rest = G.now + 5000;
       playCue("levelup");
@@ -378,19 +382,59 @@ function manageGame() {
       G.theme = themeFor(G.currentlevel, level().bossAt >= 0);
       if (G.currentlevel >= 1) save("progress", makeSave(G.currentlevel, G.player, G.hutches));
     }
-  } else if (lvl.currentenemy < lvl.maxenemy && rand() < 0.03) {
-    const limit = clamp(randInt(Math.trunc(lvl.maxenemy / 10) + 1), 1, 200);
-    for (let i = 0; i < limit && lvl.currentenemy < lvl.maxenemy; i++) {
-      const boss = lvl.currentenemy === lvl.bossAt;
-      const e = G.egen.spawnOne(boss, Math.floor(G.currentlevel / BOSS_EVERY));
-      if (!e) break; // no free slot: try again next update instead of losing this spawn (or the boss)
-      lvl.currentenemy++;
-      if (e.boss) {
-        G.bossAlert = G.now + 3000;
-        fx.addShake(6);
-        playCue("siren");
-      }
+  } else {
+    spawnWaves(lvl);
+  }
+}
+
+function startWaves(lvl) {
+  G.waveFor = lvl; // plans are per Level object, so any way of entering a level (resume, restart, repeat) starts fresh
+  G.waves = planWaves(G.currentlevel, lvl.maxenemy);
+  G.waveI = 0;
+  G.waveLeft = -1;
+  G.waveAt = G.now + 1500;
+  G.warn = null;
+  G.hornFor = -1;
+}
+
+// Walks the level's timeline: a calm group trickles out in chunks, a surge arrives all at once
+// (after a warning horn), then a pause before the next group. See js/waves.js for the plan.
+function spawnWaves(lvl) {
+  if (G.waveFor !== lvl) startWaves(lvl);
+  const w = G.waves[G.waveI];
+  G.warn = null;
+  if (!w) return;
+  if (G.waveLeft < 0) {
+    if (G.waveAt > G.now + 1500 && !G.egen.enemies.some((e) => e && e.alive)) G.waveAt = G.now + 1500; // field is clear: no dead time
+    if (w.kind === "surge" && G.now >= G.waveAt - 1500) {
+      G.warn = w.corners;
+      if (G.hornFor !== G.waveI) { G.hornFor = G.waveI; playHorn(); }
     }
+    if (G.now < G.waveAt) return;
+    G.waveLeft = w.count;
+  }
+  const chunk = w.kind === "surge" ? G.waveLeft : Math.max(1, Math.ceil(w.count / 12));
+  let spawned = 0;
+  for (let i = 0; i < chunk && lvl.currentenemy < lvl.maxenemy; i++) {
+    const boss = lvl.currentenemy === lvl.bossAt;
+    const corner = w.corners ? w.corners[randInt(w.corners.length)] : null;
+    const e = G.egen.spawnOne(boss, Math.floor(G.currentlevel / BOSS_EVERY), boss ? null : corner);
+    if (!e) break; // no free slot: try again shortly instead of losing this spawn (or the boss)
+    lvl.currentenemy++;
+    spawned++;
+    if (e.boss) {
+      G.bossAlert = G.now + 3000;
+      fx.addShake(6);
+      playCue("siren");
+    }
+  }
+  G.waveLeft -= spawned;
+  if (G.waveLeft <= 0) {
+    G.waveI++;
+    G.waveLeft = -1;
+    G.waveAt = G.now + (w.kind === "surge" ? 5000 : 3500);
+  } else {
+    G.waveAt = G.now + (spawned ? 500 : 100);
   }
 }
 
@@ -474,9 +518,10 @@ function enemyKilled(e, sound, hit, crateChance) {
   playCue(sound, 0.12);
   G.freeze = Math.max(G.freeze, hitStop(e));
   markKill(e);
-  fx.killFx(e, hit);
-  G.player.points += e.value;
-  G.player.score += e.value;
+  const mult = comboMultiplier(G.combo);
+  fx.killFx(mult > 1 ? { ...e, value: e.value * mult } : e, hit);
+  G.player.points += e.value; // upgrade points are never multiplied
+  G.player.score += e.value * mult;
   level().killEnemy();
   if (inField(e)) dropCrate(hit, e.boss ? 100 : crateChance); // bosses always drop a crate
 }
@@ -584,6 +629,7 @@ function hutchCollisions() {
       fx.hutchHitFx(hit);
       G.freeze = Math.max(G.freeze, 3);
       G.hurtAt = G.now;
+      G.combo = 0; // losing a hutch life breaks the streak
       if (!h.alive) fx.hutchDestroyedFx(h);
       playCue("bang", 0.1);
       addExplosion(hit, 10, 25, 2000, "huthit");
