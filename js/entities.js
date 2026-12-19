@@ -115,6 +115,7 @@ export class Player {
     this.projectiles = Array.from({ length: 200 }, () => new Projectile(this.weapon));
     this.tread = 0; // distance driven, animates the treads
     this.recoil = 0; // turret kick-back after firing, decays to 0
+    this.perks = { speed: 0, splash: 0 }; // stackable cards (js/cards.js)
     this.upgrades = ["t_kineticupgrade", "t_powerupgrade", "t_tacticsupgrade"].map((t) => new Text(t, 0.6));
     this.sight = { x, y };
   }
@@ -174,10 +175,14 @@ export class Hutch {
     this.scale = SCALE;
     this.angle = 0;
     this.hit = 0; // frames of hit-shake left
+    this.shield = 0; // 1 = blocks the next hit (shield card)
   }
+  // Returns false if a shield absorbed the hit.
   loseLife(n = 1) {
+    if (this.shield > 0) { this.shield--; return false; }
     this.lives -= n;
     if (this.lives <= 0) this.alive = false;
+    return true;
   }
 }
 

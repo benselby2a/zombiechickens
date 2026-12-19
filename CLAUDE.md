@@ -21,6 +21,7 @@ Static site, no build step: GitHub Pages serves `main` from the repo root. Singl
 | `js/view.js` | the visible area: the 1280x720 world is always fully shown, and the view grows past it to fill any window shape. UI anchors to `view.l/r/t/b`. Pure, unit tested. |
 | `js/fx.js` | effects state (particles, smoke, rings, floating text, scorch marks, lights, screen shake) and event helpers like `killFx`. Pure, unit tested. |
 | `js/waves.js` | level pacing: `planWaves(level, total)` gives calm trickles and warned surges from one corner (two from level 10); `spawnWaves` in game.js walks it. Pure, unit tested. |
+| `js/cards.js` | upgrade cards offered after each level (`drawCards`, `applyCard`, `cardInfo`): Kinetic/Power/Tactics tracks plus repair, hutch shield, turbo (speed x3) and splash (x3). Pure, unit tested. |
 | `js/themes.js` | look per level (ground tint, light, weather, fog); every 2 levels, boss levels are a blood moon. Pure, unit tested. |
 | `js/intro.js` | the opening sequence timeline (story card then 10 s scope scene) (`sceneAt(t)`, event frames). Pure, unit tested. |
 | `js/render_intro.js` | draws the scope intro and the title with its RELOADED stamp (also used on the menu). |
@@ -54,7 +55,7 @@ Leaving the page (hidden tab, minimise, blur) auto-pauses the game and suspends 
 
 Pause menu (Esc or P, or the pause button): resume, restart, quit, volume. Art is WebP (lossless for collision sprites); sounds load after the game is ready. Level themes: `G.theme`.
 
-The tank is kept inside the fence pen (`clampToPen`, shells and enemies pass through). The menu is drawn in the game world (dusk field, idling tank, wandering chickens). Level bar at top centre; upgrade buttons (touch) sit under the score panel on the left.
+The tank is kept inside the fence pen (`clampToPen`, shells and enemies pass through). The menu is drawn in the game world (dusk field, idling tank, wandering chickens). Level bar at top centre. Upgrades are cards: after a level the game waits on `G.offer` (three cards, keys 1-3, tap, gamepad X/Y/B; 4/Enter/A skips; skipped automatically if nothing is affordable) before the next level starts. There is no mid-level shop.
 
 Visuals: enemies waddle (`e.phase`), hutches crack and burn as they lose lives, tank treads animate (`p.tread`) and leave tread marks, kills leave fading corpses (`FX.tracks/corpses`), a boss gets a title card and health bar, kills in quick succession show a combo (x2 at 5, x3 at 15, x4 at 30: multiplies score only, not points; `comboMultiplier`; a hutch life lost resets it), hit-stop on kills (`G.freeze`, `hitStop(e)`) and a red edge pulse when a hutch is hit (`G.hurtAt`), `playCue(name, vary)` randomises pitch, enemy types beyond chick/chicken/turkey: green RUNNER (fast, zig-zags, from level 3) and purple SPLITTER (bursts into 3 `bonus` chicks that do not count towards the level total, from level 6; `enemyType`, `zigStep`, `EnemyGen.spawnChicks`), clearing a level shows a banner and confetti.
 

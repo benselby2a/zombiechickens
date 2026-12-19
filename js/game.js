@@ -6,6 +6,7 @@ import { playCue, playMusic, toggleMute, playHaunt, nudgeVolume, setLoops } from
 import { load, save } from "./storage.js";
 import { spriteMatrix, texturesCollide } from "./collision.js";
 import { planWaves } from "./waves.js";
+import { cardInfo, drawCards, applyCard, splashRadius, splashDamage } from "./cards.js";
 import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune, hitStop, comboMultiplier, zigStep, crateSpot } from "./entities.js";
 import { down, released, pad, padDown, padReleased } from "./input.js";
 import { touch, stickVector, takeActions, isTouchUI } from "./touch.js";
@@ -23,6 +24,7 @@ export const G = {
   combo: 0, // kills in quick succession (display only)
   comboAt: 0,
   waveFor: null, waves: [], waveI: 0, waveLeft: -1, waveAt: 0, // this level's spawn timeline (js/waves.js) and where it is
+  offer: null, // cards offered after a level: { ids } until one is bought or skipped (js/cards.js)
   warn: null, // corners about to surge (drives the warning glow and text)
   freeze: 0, // frames of hit-stop left: the simulation holds still for a moment on a big hit
   hurtAt: -1e9, // when a hutch last took damage (red edge pulse)
@@ -95,7 +97,7 @@ export function startGame(resume = false) {
   fx.resetFx();
   Object.assign(G, {
     screen: "game", paused: false, displayBorder: false, blood: [], particles: [],
-    kills: 0, combo: 0, comboAt: 0, clearAt: -1e9, menuFade: 1, freeze: 0, hurtAt: -1e9, warn: null,
+    kills: 0, combo: 0, comboAt: 0, clearAt: -1e9, menuFade: 1, freeze: 0, hurtAt: -1e9, warn: null, offer: null,
     currentpickup: null, currentlevel: saved ? saved.level - 1 : -1, rest: G.now + 2500,
   });
   playMusic("happygame");
@@ -254,8 +256,10 @@ export function buttons() {
     list.push({ action: "voldown", label: "-", x: bx, y: y + 206, w: 70, h: 56, pm: true });
     list.push({ action: "volup", label: "+", x: bx + 230, y: y + 206, w: 70, h: 56, pm: true });
   }
-  else if (isTouchUI()) {
-    for (let i = 0; i < 3; i++) list.push({ action: `upgrade${i}`, x: view.l + 14, y: view.t + 176 + i * 64, w: 310, h: 54 });
+  else if (offerOpen()) {
+    const w = 300, h = 250, gap = 26, n = G.offer.ids.length, x0 = W / 2 - (n * w + (n - 1) * gap) / 2;
+    G.offer.ids.forEach((id, i) => list.push({ action: `card${i}`, id, key: String(i + 1), x: x0 + i * (w + gap), y: 215, w, h, offer: true }));
+    list.push({ action: "offerskip", label: "SKIP · keep your points", key: "4", x: W / 2 - 190, y: 490, w: 380, h: 52, offer: true });
   }
   return list;
 }
@@ -278,17 +282,32 @@ function handleActions() {
     else if (a === "restart" && G.screen === "game" && G.paused) restartGame();
     else if (a === "voldown") nudgeVolume(-0.1);
     else if (a === "volup") nudgeVolume(0.1);
-    else if (a.startsWith("upgrade") && G.screen === "game" && !G.paused) buyUpgrade(Number(a.slice(7)));
+    else if (a.startsWith("card") && G.screen === "game" && !G.paused) pickCard(Number(a.slice(4)));
+    else if (a === "offerskip" && G.screen === "game" && !G.paused) skipOffer();
   }
 }
 
 // ---------------------------------------------------------------- player control
-function buyUpgrade(i) {
-  const p = G.player;
-  if (!p.canUpgrade(i) || !p.upgrade(i)) return;
-  playCue(["kinetic", "power", "tactics"][i]);
+// The card offer is shown once the LEVEL COMPLETE banner has gone.
+export const offerOpen = () => !!G.offer && G.now > G.clearAt + 2600;
+
+function pickCard(i) {
+  if (!offerOpen() || G.paused) return;
+  const id = G.offer.ids[i];
+  if (!id || !applyCard(id, G.player, G.hutches)) { playCue("squash"); return; } // can't afford it: a dull thud
   playCue("upgrade");
-  G.scrolling[i].show(G.now, 3000);
+  const stat = ["kinetic", "power", "tactics"].indexOf(id);
+  if (stat >= 0) { playCue(id); G.scrolling[stat].show(G.now, 3000); }
+  closeOffer();
+}
+
+function skipOffer() {
+  if (offerOpen()) closeOffer();
+}
+
+function closeOffer() {
+  G.offer = null;
+  G.rest = Math.max(G.rest, G.now + 2500); // leave time for the next LEVEL pop-up
 }
 
 const KEYS = {
@@ -309,7 +328,8 @@ function keyboardControl(p) {
   if (down(...KEYS.right)) { p.angle += 0.04; p.turretAngle += 0.04; }
   if (down(...KEYS.turretL)) p.turretAngle -= 0.03;
   if (down(...KEYS.turretR)) p.turretAngle += 0.03;
-  for (let i = 0; i < 3; i++) if (released(...KEYS.upgrade[i])) buyUpgrade(i);
+  for (let i = 0; i < 3; i++) if (released(...KEYS.upgrade[i])) pickCard(i);
+  if (released("Digit4", "Numpad4", "Enter")) skipOffer();
   return down(...KEYS.fire);
 }
 
@@ -325,7 +345,8 @@ function analogControl(p) {
     if (!move && Math.hypot(lx, ly) > 0.25) move = { x: lx, y: ly };
     if (!aim && Math.hypot(rx, ry) > 0.5) aim = { x: rx, y: ry };
     fire = fire || (gp.buttons[7] && gp.buttons[7].value > 0.1) || padDown(0, 5);
-    [2, 3, 1].forEach((b, u) => { if (padReleased(0, b)) buyUpgrade(u); }); // X, Y, B
+    [2, 3, 1].forEach((b, u) => { if (padReleased(0, b)) pickCard(u); }); // X, Y, B pick a card
+    if (padReleased(0, 0)) skipOffer(); // A skips
   }
   const mag = move ? Math.min(1, Math.hypot(move.x, move.y)) : 0;
   if (mag > 0.25) {
@@ -374,7 +395,15 @@ function manageGame() {
       playCue("levelup");
       G.clearAt = G.now;
       fx.confettiFx(W, H);
+      if (G.currentlevel >= 0) {
+        const ids = drawCards(G.player, G.hutches);
+        if (ids.length) G.offer = { ids };
+      }
     } else if (G.rest < G.now) {
+      if (G.offer) {
+        if (G.offer.ids.some((id) => cardInfo(id, G.player, G.hutches).affordable)) return; // wait for a choice
+        G.offer = null; // nothing affordable: carry on, keep the points
+      }
       G.rest = -1;
       if (G.currentlevel < G.levels.length - 1) G.currentlevel++;
       else G.levels[G.currentlevel] = new Level(lvl.maxenemy, lvl.enemyspeed); // last level repeats
@@ -480,16 +509,7 @@ function moveAll() {
   }
 }
 
-function checkUpgrades() {
-  const p = G.player;
-  for (let i = 0; i < 3; i++) {
-    const was = p.upgrades[i].visible;
-    p.upgrades[i].visible = p.canUpgrade(i);
-    if (p.upgrades[i].visible && !was) {
-      playCue("upgrade 2");
-      G.scrolling[3].show(G.now, 3000);
-    }
-  }
+function expireBanners() {
   for (const t of G.scrolling) if (t.deathtime < G.now) t.visible = false;
 }
 
@@ -559,12 +579,29 @@ function shellCollisions() {
         fx.hitFx(hit);
       }
       if (s.passthrough <= 0) s.alive = false;
+      splashBurst(hit, s, e);
       playCue(s.hitsnd, 0.1);
       addExplosion(hit, 5, 30, 1000, "exp");
       addBlood(hit, "blood", 5000);
       break;
     }
   }
+}
+
+// Splash card: a shell that hits also hurts the chickens around the impact.
+function splashBurst(at, s, target) {
+  const r = splashRadius(G.player);
+  if (!r) return;
+  const enemies = G.egen.enemies;
+  const n = enemies.length; // chicks from a splitter killed here are added after this point
+  for (let j = 0; j < n; j++) {
+    const o = enemies[j];
+    if (!o || !o.alive || o === target || !near(o.pos, at, r)) continue;
+    const snd = G.egen.hitEnemy(j, splashDamage(s.dmg));
+    if (snd) enemyKilled(o, snd, o.pos, 15);
+    else o.flash = 6;
+  }
+  fx.ring(at.x, at.y, r, "255,190,90", 16);
 }
 
 // The tank squashes chicks it drives over.
@@ -634,7 +671,12 @@ function hutchCollisions() {
       if (!hit) continue;
       G.egen.killEnemy(i);
       countKill(e);
-      h.loseLife(e.damage);
+      if (!h.loseLife(e.damage)) { // a shield took the hit
+        fx.ring(hit.x, hit.y, 110, "120,200,255", 24);
+        fx.addShake(3);
+        playCue("squash");
+        return;
+      }
       h.hit = 12;
       fx.hutchHitFx(hit);
       G.freeze = Math.max(G.freeze, 3);
@@ -776,7 +818,7 @@ export function update() {
       manageGame();
       moveAll();
       updateFog();
-      checkUpgrades();
+      expireBanners();
       collisions();
       updateParticles();
       loopsWant.push("rain");
