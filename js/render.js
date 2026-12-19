@@ -67,11 +67,6 @@ function roundRect(x, y, w, h, r, fill, stroke) {
 
 const panel = (x, y, w, h) => roundRect(x, y, w, h, 14, "rgba(8,12,30,0.55)", "rgba(255,255,255,0.22)");
 
-function drawNumber(n, x1, x2, y, alpha) {
-  if (n >= 10) centred(img[`t_${String(n)[0]}`], x1, y, 1.5, alpha);
-  centred(img[`t_${n % 10}`], x2, y, 1.5, alpha);
-}
-
 // ---------------------------------------------------------------- shared layers
 function drawBlood() {
   for (const b of G.blood) sprite(img[b.tex], b.x, b.y, b.angle, 25, 25, b.scale, (b.deathtime - G.now) / b.age);
@@ -477,7 +472,7 @@ function drawLevelBar() {
   if (G.currentlevel < 0) return;
   const lvl = G.levels[G.currentlevel];
   const bw = 320, x = W / 2 - bw / 2, y = view.t + 36;
-  text(`LEVEL ${G.currentlevel + 1}${lvl.bossAt >= 0 ? "  -  BOSS LEVEL" : ""}`, W / 2, view.t + 8, lvl.bossAt >= 0 ? "#ff8060" : "#ffffff", { font: `bold 20px ${FONT}`, align: "center", stroke: "rgba(0,0,0,0.6)" });
+  text(`LEVEL ${G.currentlevel + 1}${lvl.bossAt >= 0 ? "  -  BOSS LEVEL" : ""}`, W / 2, view.t + 8, lvl.bossAt >= 0 ? "#ff6040" : "#ffd040", { font: `bold 20px ${FONT}`, align: "center", stroke: "rgba(60,30,0,0.9)" });
   roundRect(x - 3, y - 3, bw + 6, 16, 8, "rgba(0,0,0,0.6)");
   roundRect(x, y, Math.max(8, (bw * Math.min(lvl.kills, lvl.maxenemy)) / lvl.maxenemy), 10, 5, "#6fd16f");
   if (lvl.bossAt >= 0) {
@@ -494,8 +489,10 @@ function drawOverlay() {
   }
   if (G.rest > 0) {
     const a = (G.rest - now) / 5000;
-    centred(img.t_level, W * 0.47, H * 0.7, 1.5, a);
-    drawNumber(G.currentlevel + 2, W * 0.56, W * 0.59, H * 0.7, a);
+    // Same gold, bold, outlined style as the HUD level label and the LEVEL COMPLETE banner.
+    const next = G.levels[Math.min(G.currentlevel + 1, G.levels.length - 1)];
+    text(`LEVEL ${G.currentlevel + 2}`, W / 2, H * 0.62, "#ffd040", { font: `bold 96px ${FONT}`, align: "center", alpha: a, stroke: "rgba(60,30,0,0.9)" });
+    if (next.bossAt >= 0) text("BOSS LEVEL", W / 2, H * 0.62 + 104, "#ff6040", { font: `bold 44px ${FONT}`, align: "center", alpha: a, stroke: "rgba(40,0,0,0.9)" });
   }
   // Banners that zoom in and fade out.
   for (const t of G.scrolling) {
