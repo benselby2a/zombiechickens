@@ -75,15 +75,50 @@ async function loadSound(file) {
 export const loadEffects = () => Promise.all(Object.values(CUES).filter((c) => !c.loop).map((c) => loadSound(c.file)));
 export const loadMusic = () => Promise.all(Object.values(CUES).filter((c) => c.loop).map((c) => loadSound(c.file)));
 
-// Browsers suspend audio when the tab is hidden, the phone is locked or a call interrupts it
-// (Safari reports "interrupted"), and it does not restart by itself. Wake it on every chance.
+// iPhone notes: Web Audio is silenced by the ring/silent switch unless the page counts as "playback"
+// audio, and iOS suspends it (or reports "interrupted") after calls, notifications and app switches;
+// it only lets a page restart audio from inside a touch. So: ask for the playback session, keep a
+// silent <audio> element going (the long-standing trick that also bypasses the silent switch), and
+// try to resume on every touch, on return to the page, and every couple of seconds while playing.
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { /* not supported */ }
+
+let keepAlive = null;
+function silentWavUrl() {
+  const n = 8000, bytes = new Uint8Array(44 + n);
+  const dv = new DataView(bytes.buffer);
+  const str = (o, t) => { for (let i = 0; i < t.length; i++) bytes[o + i] = t.charCodeAt(i); };
+  str(0, "RIFF"); dv.setUint32(4, 36 + n, true); str(8, "WAVE"); str(12, "fmt ");
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true);
+  str(36, "data"); dv.setUint32(40, n, true); bytes.fill(128, 44); // 8-bit silence
+  return URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+}
+function playKeepAlive() {
+  try {
+    if (!keepAlive) {
+      keepAlive = new Audio(silentWavUrl());
+      keepAlive.loop = true;
+      keepAlive.setAttribute("playsinline", "");
+    }
+    if (keepAlive.paused) keepAlive.play().catch(() => {});
+  } catch (e) { /* optional */ }
+}
+
 export function resumeAudio() {
   if (document.hidden) return; // stay quiet (and off the battery) while the page is not visible
   if (ctx && ctx.state !== "running" && ctx.state !== "closed") ctx.resume().catch(() => {});
+  playKeepAlive();
+}
+if (ctx) {
+  ctx.onstatechange = () => { if (ctx.state !== "running") setTimeout(resumeAudio, 250); };
+  for (const ev of ["visibilitychange", "focus", "pageshow", "pointerdown", "pointerup", "keydown", "touchstart", "touchend", "click"]) {
+    window.addEventListener(ev, resumeAudio, { passive: true });
+  }
 }
 // Stops the audio hardware while the page is hidden; resumeAudio brings it back.
 export function suspendAudio() {
   if (ctx && ctx.state === "running") ctx.suspend().catch(() => {});
+  if (keepAlive) keepAlive.pause();
 }
 if (ctx) {
   ctx.onstatechange = () => { if (ctx.state !== "running") setTimeout(resumeAudio, 250); };
