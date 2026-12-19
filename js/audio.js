@@ -67,13 +67,22 @@ async function loadSound(file) {
 export const loadEffects = () => Promise.all(Object.values(CUES).filter((c) => !c.loop).map((c) => loadSound(c.file)));
 export const loadMusic = () => Promise.all(Object.values(CUES).filter((c) => c.loop).map((c) => loadSound(c.file)));
 
+// Browsers suspend audio when the tab is hidden, the phone is locked or a call interrupts it
+// (Safari reports "interrupted"), and it does not restart by itself. Wake it on every chance.
 export function resumeAudio() {
-  if (ctx && ctx.state === "suspended") ctx.resume();
+  if (ctx && ctx.state !== "running" && ctx.state !== "closed") ctx.resume().catch(() => {});
+}
+if (ctx) {
+  ctx.onstatechange = () => { if (ctx.state !== "running") setTimeout(resumeAudio, 250); };
+  for (const ev of ["visibilitychange", "focus", "pageshow", "pointerdown", "keydown", "touchend"]) {
+    window.addEventListener(ev, resumeAudio, { passive: true });
+  }
 }
 
 export function playCue(name) {
   const cue = CUES[name];
   if (!ctx || !cue || !buffers[cue.file]) return null;
+  if (ctx.state !== "running") resumeAudio();
   if (cue.single && playing[name] > 0) return null;
   const src = ctx.createBufferSource();
   src.buffer = buffers[cue.file];
