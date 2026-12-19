@@ -38,12 +38,12 @@ function sprite(image, x, y, angle, ox, oy, scale, alpha = 1, flip = false) {
 const centred = (image, x, y, scale, alpha = 1, angle = 0) =>
   sprite(image, x, y, angle, half(image.width), half(image.height), scale, alpha);
 
-function text(str, x, y, colour, { font = SMALL_FONT, alpha = 1, align = "left", shadow = true, stroke = null } = {}) {
+function text(str, x, y, colour, { font = SMALL_FONT, alpha = 1, align = "left", shadow = true, stroke = null, baseline = "top" } = {}) {
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha = clamp01(alpha);
   ctx.font = font;
-  ctx.textBaseline = "top";
+  ctx.textBaseline = baseline;
   ctx.textAlign = align;
   ctx.lineJoin = "round";
   if (stroke) {
@@ -263,7 +263,7 @@ function drawBossIntro() {
   ctx.fillStyle = "#000";
   ctx.fillRect(view.x0, view.y0, view.w, bar);
   ctx.fillRect(view.x0, view.y1 - bar, view.w, bar);
-  text("TURKEY BOSS", W / 2, H - 70 - bar * 0.4, "#ff6040", { font: `bold 40px ${FONT}`, align: "center", alpha: k, stroke: "rgba(0,0,0,0.8)" });
+  text("TURKEY BOSS", W / 2, view.y1 - bar / 2, "#ff6040", { font: `bold 40px ${FONT}`, align: "center", alpha: k, stroke: "rgba(0,0,0,0.8)", baseline: "middle" });
 }
 
 // Hutches show how hurt they are: darker, cracked, and burning on the last life.
@@ -342,7 +342,7 @@ function drawLevelClear() {
   const y = H * 0.36;
   ctx.fillStyle = `rgba(0,0,0,${0.5 * a})`;
   ctx.fillRect(view.x0, y - 14, view.w, 96 * slide);
-  text("LEVEL COMPLETE!", W / 2 - (1 - slide) * 400, y, "#ffd040", { font: `bold 72px ${FONT}`, align: "center", alpha: a, stroke: "rgba(60,30,0,0.9)" });
+  text("LEVEL COMPLETE!", W / 2 - (1 - slide) * 400, y + 34, "#ffd040", { font: `bold 72px ${FONT}`, align: "center", alpha: a, stroke: "rgba(60,30,0,0.9)", baseline: "middle" }); // 34 = half the bar (y-14 .. y+82)
 }
 
 // Animated treads: dark cross-links slide along both tracks as the tank drives.
