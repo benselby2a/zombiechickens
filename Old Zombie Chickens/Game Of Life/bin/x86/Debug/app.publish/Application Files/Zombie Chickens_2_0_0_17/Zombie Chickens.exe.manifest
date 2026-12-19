@@ -1,0 +1,571 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<asmv1:assembly xsi:schemaLocation="urn:schemas-microsoft-com:asm.v1 assembly.adaptive.xsd" manifestVersion="1.0" xmlns:asmv3="urn:schemas-microsoft-com:asm.v3" xmlns:dsig="http://www.w3.org/2000/09/xmldsig#" xmlns="urn:schemas-microsoft-com:asm.v2" xmlns:asmv1="urn:schemas-microsoft-com:asm.v1" xmlns:asmv2="urn:schemas-microsoft-com:asm.v2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:co.v1="urn:schemas-microsoft-com:clickonce.v1">
+  <asmv1:assemblyIdentity name="Zombie Chickens.exe" version="2.0.0.17" publicKeyToken="45911862adb9944d" language="en-GB" processorArchitecture="x86" type="win32" />
+  <description asmv2:iconFile="icon.ico" xmlns="urn:schemas-microsoft-com:asm.v1" />
+  <application />
+  <entryPoint>
+    <assemblyIdentity name="Zombie Chickens" version="1.0.0.0" language="neutral" processorArchitecture="x86" />
+    <commandLine file="Zombie Chickens.exe" parameters="" />
+  </entryPoint>
+  <trustInfo>
+    <security>
+      <applicationRequestMinimum>
+        <PermissionSet Unrestricted="true" ID="Custom" SameSite="site" />
+        <defaultAssemblyRequest permissionSetReference="Custom" />
+      </applicationRequestMinimum>
+      <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
+        <!--
+          UAC Manifest Options
+          If you want to change the Windows User Account Control level replace the 
+          requestedExecutionLevel node with one of the following.
+
+        <requestedExecutionLevel  level="asInvoker" uiAccess="false" />
+        <requestedExecutionLevel  level="requireAdministrator" uiAccess="false" />
+        <requestedExecutionLevel  level="highestAvailable" uiAccess="false" />
+
+         If you want to utilize File and Registry Virtualization for backward 
+         compatibility then delete the requestedExecutionLevel node.
+    -->
+        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+  <dependency>
+    <dependentOS>
+      <osVersionInfo>
+        <os majorVersion="5" minorVersion="1" buildNumber="2600" servicePackMajor="0" />
+      </osVersionInfo>
+    </dependentOS>
+  </dependency>
+  <dependency>
+    <dependentAssembly dependencyType="preRequisite" allowDelayedBinding="true">
+      <assemblyIdentity name="Microsoft.Windows.CommonLanguageRuntime" version="2.0.50727.0" />
+    </dependentAssembly>
+  </dependency>
+  <dependency>
+    <dependentAssembly dependencyType="preRequisite" allowDelayedBinding="true">
+      <assemblyIdentity name="System.Core" version="3.5.0.0" publicKeyToken="b77a5c561934e089" language="neutral" processorArchitecture="msil" />
+    </dependentAssembly>
+  </dependency>
+  <dependency>
+    <dependentAssembly dependencyType="preRequisite" allowDelayedBinding="true">
+      <assemblyIdentity name="WindowsBase" version="3.0.0.0" publicKeyToken="31bf3856ad364e35" language="neutral" processorArchitecture="msil" />
+    </dependentAssembly>
+  </dependency>
+  <dependency>
+    <dependentAssembly dependencyType="install" allowDelayedBinding="true" codebase="Zombie Chickens.exe" size="43008">
+      <assemblyIdentity name="Zombie Chickens" version="1.0.0.0" language="neutral" processorArchitecture="x86" />
+      <hash>
+        <dsig:Transforms>
+          <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+        </dsig:Transforms>
+        <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+        <dsig:DigestValue>WKSeVRBS7SIYTJESfmFxrEe+imo=</dsig:DigestValue>
+      </hash>
+    </dependentAssembly>
+  </dependency>
+  <file name="Content\font.xnb" size="37858">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>X3XaUkzmek0YnsDEdzfZ5dFw0Ak=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\mySoundBank.xsb" size="567">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>ptIO5Ji95dutmy+NENka74oGHkM=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\myWaveBank.xwb" size="1059000">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>shU+eaHLMxxy4+y2003OY3zQn+g=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\ball.xnb" size="7125">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>WtSjH2PeDnkrhv70yrZatFDmiZw=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\base.xnb" size="56053">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>qnReMNoeqlAdhmSqKOxvFmaUO/M=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\bg.xnb" size="4194389">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>sUt49SgT4v1YokLeCs3oUwuKVrI=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\block.xnb" size="1301">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>AEtdEmGXCGrBj27W/aMYjon6cBY=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\blood.xnb" size="10085">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>LqEo+ipY3UVI8HKJPUXCTWWyTVw=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\chick.xnb" size="90085">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>hm8NBGl3SWrbC/6/oawCX8jefp8=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\chicken.xnb" size="70933">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>VGrwvp1qIgHn2vi4v6d3RIJZJw4=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\crate.xnb" size="257125">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>zQ1aNS3FZESfSL3tCkgnc5o0TOU=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\egg.xnb" size="10085">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>GxjMylj7Fb+eqXZNtc7eqbsAatw=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\eggsplat.xnb" size="1048661">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>nLnJvrZ5S3QcNJ0KwH5w5OiqDDI=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\exp.xnb" size="1048661">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>MEEOoQvKsb23nUy4v+BhUXk6040=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\fencehoriz.xnb" size="178965">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>yLJmffxvakzqKbgc5w1L9yoktCo=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\fencevert.xnb" size="91085">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>24vRu37okvbvn1eadCrsvEiZ96Y=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\grass.xnb" size="191769">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>PDArxAhP1w2NBYh/o//E863IUDM=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\hut.xnb" size="90085">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>SxJGdmAGsyHYohbX+2oMAPU4xMI=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\huthit.xnb" size="640085">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>1R4L2SK07hx6Jxg+PMDGwkaaRxw=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\logo.xnb" size="90085">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>gBegZ5wHHj8SimmSgl5bTGUkh5g=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\pickup.xnb" size="1048661">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>i2/FdF8y5J/ly4jwx0DYD7bkPAM=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\rocket.xnb" size="1005">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>zhiRDPVAWmOQ5oYkEfKXuRpBfkM=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\sight.xnb" size="52981">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>Q4O5Ds7YP2rcmfBaiJDOwUAoMeU=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\smoke.xnb" size="24985">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>nlHCpSmHr06hLzOX4f6rj+EfaCo=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\turkey.xnb" size="360085">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>0qDVSXjuHHtfg/BCuPgBQLkMrJ4=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\tex\turret.xnb" size="20105">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>AgTqKYC2jE3eI0DqjEerUTVRElU=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\0.xnb" size="8445">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>/7Mb7cIlzICamW3JgDOYbCeBuCg=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\1.xnb" size="5805">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>Xb0KTUSi+jRdx10ZdTagEM4lZGE=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\2.xnb" size="9105">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>sW0RJQSgLdp19FDqFCpg9CyQXKg=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\3.xnb" size="8885">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>8gg+Q2+eTle0JySEztOqLCOGzVM=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\4.xnb" size="9105">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>BWpFJ+L7uMsljdazndM8k4xaw0Y=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\5.xnb" size="8665">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>uQBwPBJJuvLrv8y8wnIldeLPCTg=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\6.xnb" size="9545">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>G2xt7m/WQRHv872vMxi6ASB7rr0=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\7.xnb" size="9765">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>GziqTG/OeKctaWCqQYoSGOMR0Q4=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\8.xnb" size="9325">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>dNnj5XwBDooRX92SUuhxdvlzp18=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\9.xnb" size="8885">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>69NyEfnNE9LHBBd+JaApjEbLCbI=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\ammo.xnb" size="190561">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>oLZuoyZ8l/49wd9JQPfaQoKvK1c=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\bomb.xnb" size="105757">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>hXDijW+Cwiw67l4yzRaV8ZYU8Ek=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\desckinetic.xnb" size="152325">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>GPK+UKFzdr0Q+EtKVAJTsq/U2lw=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\descpower.xnb" size="147637">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>W0tnBIqAeIpJqZCN1pI1iMPYNtE=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\desctactics.xnb" size="154085">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>WtY/lxKPaghHgQkDhqFiM8e8lbY=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\kineticupgrade.xnb" size="51061">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>O0H85hOx+5/c/eqwVJX3hMI8SXI=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\level.xnb" size="26485">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>3YC5Ss3gkL4RgGqkXlUDUd0m1Rg=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\life.xnb" size="192781">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>3K4vJ9wBujc/s93ZPMqpX/hNRMY=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\powerupgrade.xnb" size="49409">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>XhnsYsL2pxQtmke0N5TpXPw5vp4=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\rest.xnb" size="99541">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>i4WraiIO6JYWgnlZtwXvGYyPBLI=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\speedboost.xnb" size="214981">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>92QVZlJx0kqGidV+tF0pCj9OU1o=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\tacticsupgrade.xnb" size="56017">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>J3yIUQWyvs4H9ZpfcKe+vhuBIY8=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\upgradeavailable.xnb" size="136065">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>MIh3PP6xZ114L8JaN0cvZKPb/fs=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\text\zombiechickens.xnb" size="278473">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>N98lmKA67i/MNogqw4e1B2U5V7c=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Content\waves.xgs" size="440">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>fBC5vsADkfRWiGE96rUwxVoOH1M=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="favicon.ico" size="1406">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>1C1zvs7kzllAAAbYfOV2JUjIyhI=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="Game.ico" size="4286">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>/y21PfwGnUAkwpPwwaFuIIyWENo=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="GameThumbnail.png" size="5734">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>diNvdcDpDtGEMuMQIHpkKK3qVHc=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="icon.ico" size="5694">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>NgDS/nl0Z4BRhLLJPD8ChhDMi6w=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="icon.png" size="34922">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>S0jvil+RSiB4mqVZKnofZxgqWJ8=</dsig:DigestValue>
+    </hash>
+  </file>
+<publisherIdentity name="CN=Ben-PC\Ben" issuerKeyHash="4e88c66a8c9ff886689991baba04ba8daa189604" /><Signature Id="StrongNameSignature" xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /><SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1" /><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" /><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /></Transforms><DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" /><DigestValue>FWc3sV18ZufP365SGep3ECRG3KQ=</DigestValue></Reference></SignedInfo><SignatureValue>dIGFMTS05e7cPUzstG4gqOgfeKLs8+b5sKSdlbyzXlnS8jP5VpIcksM4H9J03RNXeNkAvoxBQQZS7PDfQJAscmAPghdHuNAQLX8h4gz4AiLk++NNkiV6rHJd53TxOUkI62yVZW7Cz9c8y8LPMnDc93yLe8Uboez/oL3S48RH9UM=</SignatureValue><KeyInfo Id="StrongNameKeyInfo"><KeyValue><RSAKeyValue><Modulus>obKXhQHx5jYXvV/3V9B6iZvPbSLbYApebd/N2wnmTLDDkUNMSNQSjTCohSuIoWewgAoxBq5+BHRbW2BC1puCIQHh6QPsIRnKwxqY6W7xEjaGrNzqfH4watRiFbGUtUbg0RdAXj/JTp1SCdUqnSXkd7NYCwb4BVRKiF2Xr6IXW3U=</Modulus><Exponent>AQAB</Exponent></RSAKeyValue></KeyValue><msrel:RelData xmlns:msrel="http://schemas.microsoft.com/windows/rel/2005/reldata"><r:license xmlns:r="urn:mpeg:mpeg21:2003:01-REL-R-NS" xmlns:as="http://schemas.microsoft.com/windows/pki/2005/Authenticode"><r:grant><as:ManifestInformation Hash="a4dc46241077ea1952aedfcfe7667c5db1376715" Description="" Url=""><as:assemblyIdentity name="Zombie Chickens.exe" version="2.0.0.17" publicKeyToken="45911862adb9944d" language="en-GB" processorArchitecture="x86" type="win32" /></as:ManifestInformation><as:SignedBy /><as:AuthenticodePublisher><as:X509SubjectName>CN=Ben-PC\Ben</as:X509SubjectName></as:AuthenticodePublisher></r:grant><r:issuer><Signature Id="AuthenticodeSignature" xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /><SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1" /><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" /><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /></Transforms><DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" /><DigestValue>7QMxPgS6jjk0tVWS9IkgdUq3nmI=</DigestValue></Reference></SignedInfo><SignatureValue>akx2pfIfFgBn39dwqQVr++bXcpY/9x9m+hQyIEW73sdPDTy0XkBPeoH1lwAdwgpPM2NIqUyOEwGNg1sFg/6Ibdf5mDnPyKEY+pLLH7Yw9Fi5yrHihz+/Vt9qMltssxgYdKpeuBqFPJHVmVAM7oVW1TVZx9Amx0piuV7DhxQMuNM=</SignatureValue><KeyInfo><KeyValue><RSAKeyValue><Modulus>obKXhQHx5jYXvV/3V9B6iZvPbSLbYApebd/N2wnmTLDDkUNMSNQSjTCohSuIoWewgAoxBq5+BHRbW2BC1puCIQHh6QPsIRnKwxqY6W7xEjaGrNzqfH4watRiFbGUtUbg0RdAXj/JTp1SCdUqnSXkd7NYCwb4BVRKiF2Xr6IXW3U=</Modulus><Exponent>AQAB</Exponent></RSAKeyValue></KeyValue><X509Data><X509Certificate>MIIBwTCCASqgAwIBAgIQT1opRPZHpLxJKZME3IHQkzANBgkqhkiG9w0BAQUFADAfMR0wGwYDVQQDHhQAQgBlAG4ALQBQAEMAXABCAGUAbjAeFw0xMDA1MjMyMjA2MjhaFw0xMTA1MjQwNDA2MjhaMB8xHTAbBgNVBAMeFABCAGUAbgAtAFAAQwBcAEIAZQBuMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQChspeFAfHmNhe9X/dX0HqJm89tIttgCl5t383bCeZMsMORQ0xI1BKNMKiFK4ihZ7CACjEGrn4EdFtbYELWm4IhAeHpA+whGcrDGpjpbvESNoas3Op8fjBq1GIVsZS1RuDRF0BeP8lOnVIJ1SqdJeR3s1gLBvgFVEqIXZevohdbdQIDAQABMA0GCSqGSIb3DQEBBQUAA4GBAAr3VqNogC6zBHOb88vwaKSRetEjq5SLIf8abwsJ5Tm9K9w4jacvR1l8d+2BRMe8UlECKxrQdlQQ61w+1s5RcBeD4jVZ6xHVTxY3VIFOZ285/mU7MrcVTWrzvs3pFKmyU0yXR/9M8iqPMfrY8yMaihi0Qsi0DcaM7tsxBJkh7+VG</X509Certificate></X509Data></KeyInfo></Signature></r:issuer></r:license></msrel:RelData></KeyInfo></Signature></asmv1:assembly>

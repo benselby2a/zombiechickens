@@ -1,0 +1,2 @@
+C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\Content\obj\x86\Debug\ResolveAssemblyReference.cache
+C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\Content\obj\x86\Debug\waves.xml

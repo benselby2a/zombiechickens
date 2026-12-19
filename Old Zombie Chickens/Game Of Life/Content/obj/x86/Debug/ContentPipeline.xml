@@ -1,0 +1,590 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<XnaContent xmlns:Pipeline="Microsoft.Xna.Framework.Content.Pipeline">
+  <Asset Type="Pipeline:BuildItemCollection">
+    <Item>
+      <Source>tex\smoke.png</Source>
+      <Name>tex\smoke</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\smoke.xnb</Output>
+      <Time>2010-05-06T14:12:43.4489599+01:00</Time>
+    </Item>
+    <Item>
+      <Source>font.spritefont</Source>
+      <Name>font</Name>
+      <Importer>FontDescriptionImporter</Importer>
+      <Processor>FontDescriptionProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\font.xnb</Output>
+      <Time>2010-06-05T14:44:36.4868547+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\block.bmp</Source>
+      <Name>tex\block</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\block.xnb</Output>
+      <Time>2010-05-24T08:23:47.0322069+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\chicken.png</Source>
+      <Name>tex\chicken</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\chicken.xnb</Output>
+      <Time>2010-05-30T20:14:08.7398088+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\base.png</Source>
+      <Name>tex\base</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\base.xnb</Output>
+      <Time>2010-05-29T17:18:43.1113556+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\turret.png</Source>
+      <Name>tex\turret</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\turret.xnb</Output>
+      <Time>2010-06-09T15:29:45.8183073+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\rocket.png</Source>
+      <Name>tex\rocket</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\rocket.xnb</Output>
+      <Time>2010-05-30T19:24:09.8452819+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\exp.png</Source>
+      <Name>tex\exp</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\exp.xnb</Output>
+      <Time>2010-05-25T18:26:05.2666384+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\ball.png</Source>
+      <Name>tex\ball</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\ball.xnb</Output>
+      <Time>2010-05-26T22:10:05.536134+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\bg.bmp</Source>
+      <Name>tex\bg</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\bg.xnb</Output>
+      <Time>2010-05-27T17:51:57.3764445+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\blood.png</Source>
+      <Name>tex\blood</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\blood.xnb</Output>
+      <Time>2010-05-29T17:41:44+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\crate.jpg</Source>
+      <Name>tex\crate</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\crate.xnb</Output>
+      <Time>2010-05-29T19:32:53.7772911+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\pickup.png</Source>
+      <Name>tex\pickup</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\pickup.xnb</Output>
+      <Time>2010-05-29T20:53:49.0959995+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\ammo.png</Source>
+      <Name>text\ammo</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\ammo.xnb</Output>
+      <Time>2010-06-02T20:59:09.4744405+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\life.png</Source>
+      <Name>text\life</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\life.xnb</Output>
+      <Time>2010-05-30T08:33:16.5797997+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\zombiechickens.png</Source>
+      <Name>text\zombiechickens</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\zombiechickens.xnb</Output>
+      <Time>2010-05-30T08:33:41.5882301+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\speedboost.png</Source>
+      <Name>text\speedboost</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\speedboost.xnb</Output>
+      <Time>2010-05-30T09:09:43.8619051+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\hut.png</Source>
+      <Name>tex\hut</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\hut.xnb</Output>
+      <Time>2010-05-30T16:10:24+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\sight.png</Source>
+      <Name>tex\sight</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\sight.xnb</Output>
+      <Time>2010-05-30T19:33:08.1930736+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\huthit.png</Source>
+      <Name>tex\huthit</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\huthit.xnb</Output>
+      <Time>2010-05-31T08:03:16.477078+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\logo.png</Source>
+      <Name>tex\logo</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\logo.xnb</Output>
+      <Time>2010-05-31T15:34:31.1664995+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\grass.png</Source>
+      <Name>tex\grass</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\grass.xnb</Output>
+      <Time>2010-05-31T18:06:12.5556474+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\chick.png</Source>
+      <Name>tex\chick</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\chick.xnb</Output>
+      <Time>2010-06-02T20:44:09.920989+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\egg.png</Source>
+      <Name>tex\egg</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\egg.xnb</Output>
+      <Time>2010-06-01T17:47:28.2623485+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\eggsplat.png</Source>
+      <Name>tex\eggsplat</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\eggsplat.xnb</Output>
+      <Time>2010-06-01T20:06:05.3928123+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\desckinetic.png</Source>
+      <Name>text\desckinetic</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\desckinetic.xnb</Output>
+      <Time>2010-06-01T22:10:52.4840494+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\descpower.png</Source>
+      <Name>text\descpower</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\descpower.xnb</Output>
+      <Time>2010-06-01T22:18:17.9715298+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\desctactics.png</Source>
+      <Name>text\desctactics</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\desctactics.xnb</Output>
+      <Time>2010-06-01T22:17:50.1389379+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\kineticupgrade.png</Source>
+      <Name>text\kineticupgrade</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\kineticupgrade.xnb</Output>
+      <Time>2010-06-02T20:51:36.7055436+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\powerupgrade.png</Source>
+      <Name>text\powerupgrade</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\powerupgrade.xnb</Output>
+      <Time>2010-06-02T20:51:14.6712833+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\tacticsupgrade.png</Source>
+      <Name>text\tacticsupgrade</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\tacticsupgrade.xnb</Output>
+      <Time>2010-06-02T20:52:13.8066657+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\upgradeavailable.png</Source>
+      <Name>text\upgradeavailable</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\upgradeavailable.xnb</Output>
+      <Time>2010-06-02T08:31:13.2177906+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\rest.png</Source>
+      <Name>text\rest</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\rest.xnb</Output>
+      <Time>2010-06-02T18:09:55.5586698+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\fencevert.png</Source>
+      <Name>tex\fencevert</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\fencevert.xnb</Output>
+      <Time>2010-06-02T19:44:42.6379521+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\fencehoriz.png</Source>
+      <Name>tex\fencehoriz</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\fencehoriz.xnb</Output>
+      <Time>2010-06-02T18:59:29.6797798+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\turkey.png</Source>
+      <Name>tex\turkey</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\turkey.xnb</Output>
+      <Time>2010-06-02T20:43:30.896757+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\0.png</Source>
+      <Name>text\0</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\0.xnb</Output>
+      <Time>2010-06-05T11:53:57.6811255+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\1.png</Source>
+      <Name>text\1</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\1.xnb</Output>
+      <Time>2010-06-05T11:54:13.302019+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\2.png</Source>
+      <Name>text\2</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\2.xnb</Output>
+      <Time>2010-06-05T11:54:31.7190724+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\3.png</Source>
+      <Name>text\3</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\3.xnb</Output>
+      <Time>2010-06-05T11:54:50.350138+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\4.png</Source>
+      <Name>text\4</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\4.xnb</Output>
+      <Time>2010-06-05T11:55:04.4009417+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\5.png</Source>
+      <Name>text\5</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\5.xnb</Output>
+      <Time>2010-06-05T11:55:25.1951311+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\6.png</Source>
+      <Name>text\6</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\6.xnb</Output>
+      <Time>2010-06-05T11:55:44.0912118+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\7.png</Source>
+      <Name>text\7</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\7.xnb</Output>
+      <Time>2010-06-05T11:56:02.5942702+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\8.png</Source>
+      <Name>text\8</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\8.xnb</Output>
+      <Time>2010-06-05T11:56:17.5641264+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\9.png</Source>
+      <Name>text\9</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\9.xnb</Output>
+      <Time>2010-06-05T11:56:31.1809052+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\level.png</Source>
+      <Name>text\level</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\level.xnb</Output>
+      <Time>2010-06-05T10:47:52.3453213+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\bomb.png</Source>
+      <Name>text\bomb</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\bomb.xnb</Output>
+      <Time>2010-06-05T18:49:31.3240584+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\pressenter.png</Source>
+      <Name>text\pressenter</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\pressenter.xnb</Output>
+      <Time>2010-06-06T10:00:33.2823956+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\paused.png</Source>
+      <Name>text\paused</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\paused.xnb</Output>
+      <Time>2010-06-06T15:19:24.2751344+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\turkeyboss.png</Source>
+      <Name>tex\turkeyboss</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\turkeyboss.xnb</Output>
+      <Time>2010-06-06T20:22:46.2855917+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\fire.png</Source>
+      <Name>text\fire</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\fire.xnb</Output>
+      <Time>2010-06-06T20:52:04.3484194+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\fog.png</Source>
+      <Name>tex\fog</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\fog.xnb</Output>
+      <Time>2010-06-07T00:12:52.0748565+01:00</Time>
+    </Item>
+    <Item>
+      <Source>tex\rain.png</Source>
+      <Name>tex\rain</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\tex\rain.xnb</Output>
+      <Time>2010-06-07T13:45:17.8082074+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\coop.png</Source>
+      <Name>text\coop</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\coop.xnb</Output>
+      <Time>2010-06-08T21:42:02.0589628+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\solo.png</Source>
+      <Name>text\solo</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\solo.xnb</Output>
+      <Time>2010-06-08T21:15:09.190712+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\underline.png</Source>
+      <Name>text\underline</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\underline.xnb</Output>
+      <Time>2010-06-08T21:57:44.2478529+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\gameover.png</Source>
+      <Name>text\gameover</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\gameover.xnb</Output>
+      <Time>2010-06-08T22:29:32.7270117+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\kills.png</Source>
+      <Name>text\kills</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\kills.xnb</Output>
+      <Time>2010-06-08T22:30:05.6568951+01:00</Time>
+    </Item>
+    <Item>
+      <Source>text\levelstat.png</Source>
+      <Name>text\levelstat</Name>
+      <Importer>TextureImporter</Importer>
+      <Processor>TextureProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\text\levelstat.xnb</Output>
+      <Time>2010-06-08T22:30:35.9786294+01:00</Time>
+    </Item>
+    <Item>
+      <Source>bigfont.spritefont</Source>
+      <Name>bigfont</Name>
+      <Importer>FontDescriptionImporter</Importer>
+      <Processor>FontDescriptionProcessor</Processor>
+      <Options>None</Options>
+      <Output>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\bigfont.xnb</Output>
+      <Time>2010-06-09T10:13:59.3194861+01:00</Time>
+    </Item>
+    <BuildSuccessful>true</BuildSuccessful>
+    <Settings>
+      <TargetPlatform>Windows</TargetPlatform>
+      <BuildConfiguration>Debug</BuildConfiguration>
+      <CompressContent>false</CompressContent>
+      <RootDirectory>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\Content\</RootDirectory>
+      <LoggerRootDirectory>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\</LoggerRootDirectory>
+      <IntermediateDirectory>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\Content\obj\x86\Debug\</IntermediateDirectory>
+      <OutputDirectory>C:\Users\Ben\Documents\Visual Studio 2008\Projects\Game Of Life\Game Of Life\bin\x86\Debug\Content\</OutputDirectory>
+    </Settings>
+    <Assemblies>
+      <Assembly>
+        <Key>C:\Program Files (x86)\Microsoft XNA\XNA Game Studio\v3.0\References\Windows\x86\Microsoft.Xna.Framework.Content.Pipeline.XImporter.dll</Key>
+        <Value>2009-05-14T11:13:52+01:00</Value>
+      </Assembly>
+      <Assembly>
+        <Key>C:\Program Files (x86)\Microsoft XNA\XNA Game Studio\v3.0\References\Windows\x86\Microsoft.Xna.Framework.Content.Pipeline.TextureImporter.dll</Key>
+        <Value>2009-05-14T11:13:52+01:00</Value>
+      </Assembly>
+      <Assembly>
+        <Key>C:\Program Files (x86)\Microsoft XNA\XNA Game Studio\v3.0\References\Windows\x86\Microsoft.Xna.Framework.Content.Pipeline.FBXImporter.dll</Key>
+        <Value>2009-05-14T11:13:52+01:00</Value>
+      </Assembly>
+      <Assembly>
+        <Key>C:\Program Files (x86)\Microsoft XNA\XNA Game Studio\v3.0\References\Windows\x86\Microsoft.Xna.Framework.Content.Pipeline.EffectImporter.dll</Key>
+        <Value>2009-05-14T11:13:52+01:00</Value>
+      </Assembly>
+      <Assembly>
+        <Key>C:\Program Files (x86)\Microsoft XNA\XNA Game Studio\v3.0\References\Windows\x86\Microsoft.Xna.Framework.Content.Pipeline.AudioImporters.dll</Key>
+        <Value>2009-05-14T11:13:52+01:00</Value>
+      </Assembly>
+      <Assembly>
+        <Key>C:\Windows\assembly\GAC_32\Microsoft.Xna.Framework.Content.Pipeline\3.0.0.0__6d5c3888ef60e27d\Microsoft.Xna.Framework.Content.Pipeline.dll</Key>
+        <Value>2010-05-01T18:10:12.485741+01:00</Value>
+      </Assembly>
+    </Assemblies>
+  </Asset>
+</XnaContent>

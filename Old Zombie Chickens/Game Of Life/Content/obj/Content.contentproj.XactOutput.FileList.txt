@@ -1,0 +1,3 @@
+Content\waves.xgs
+Content\myWaveBank.xwb
+Content\mySoundBank.xsb
