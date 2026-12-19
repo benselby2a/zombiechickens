@@ -110,7 +110,20 @@ function recordBest() {
 
 // Called when the page goes out of view (tab switch, minimise, app switch): never lose a life while away.
 export function pauseIfPlaying() {
-  if (G.screen === "game") G.paused = true;
+  if (G.screen === "game") { G.paused = true; saveRun(); }
+}
+
+// Remembers the run (restarts the current level on Continue). Also called on pause and quit so a
+// run abandoned mid-level, or a page closed while paused, is never lost.
+function togglePause() {
+  G.paused = !G.paused;
+  if (G.paused) saveRun();
+}
+
+function saveRun() {
+  if (G.screen === "game" && G.currentlevel >= 1 && G.hutches.some((h) => h.alive)) {
+    save("progress", makeSave(G.currentlevel, G.player, G.hutches));
+  }
 }
 
 // Pause menu: abandon this run (it still counts for the high scores) and start again from level 1.
@@ -120,7 +133,7 @@ function restartGame() {
 }
 
 export function backToMenu() {
-  if (G.screen === "game") recordBest();
+  if (G.screen === "game") { saveRun(); recordBest(); }
   G.menuFade = 1;
   G.screen = "menu";
   setupGame(); // fresh field behind the menu
@@ -255,7 +268,7 @@ function handleActions() {
     else if ((a === "start" || a === "new") && G.screen === "menu") startGame();
     else if (a === "scores" && G.screen === "menu") G.screen = "scores";
     else if (a === "menu" && G.screen !== "menu" && G.screen !== "intro") backToMenu();
-    else if (a === "pause" && G.screen === "game") G.paused = !G.paused;
+    else if (a === "pause" && G.screen === "game") togglePause();
     else if (a === "resume" && G.screen === "game") G.paused = false;
     else if (a === "restart" && G.screen === "game" && G.paused) restartGame();
     else if (a === "voldown") nudgeVolume(-0.1);
@@ -656,7 +669,7 @@ export function update() {
   if (released("KeyX")) toggleMute();
   if (released("Escape") || padReleased(0, 8)) {
     if (G.screen === "intro") skipIntro();
-    else if (G.screen === "game") G.paused = !G.paused; // Esc opens and closes the pause menu
+    else if (G.screen === "game") togglePause(); // Esc opens and closes the pause menu
     else if (G.screen !== "menu") backToMenu();
   }
   if (G.screen === "game" && G.paused) { // pause menu keys
@@ -692,7 +705,7 @@ export function update() {
     fx.emberFx();
     if (rand() < 0.05) addBlood({ x: view.x0 + rand() * view.w, y: view.y0 + rand() * view.h }, "blood", 5000);
   } else {
-    if (released("KeyP") || padReleased(0, 9)) G.paused = !G.paused;
+    if (released("KeyP") || padReleased(0, 9)) togglePause();
     if (!G.paused) {
       playMusic("happygame");
       controlPlayer();
