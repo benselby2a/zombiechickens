@@ -103,6 +103,14 @@ const server = http.createServer((req, res) => {
     await s(() => window.__zc.tick(1));
     if ((await s(() => window.__zc.G.screen)) !== "menu") fail("Escape did not return to menu");
 
+    // Saved progress: C continues from the saved level with its score and upgrades.
+    await s(() => localStorage.setItem("zc_progress", JSON.stringify({ level: 3, score: 55, points: 4, up: [2, 1, 1], lives: [4, 3, 2, 1] })));
+    await page.keyboard.press("KeyC");
+    await s(() => window.__zc.tick(400));
+    const c = await s(() => { const { G } = window.__zc; return { screen: G.screen, level: G.currentlevel, score: G.player.score, up: G.player.weapon.levels(), lives: G.hutches.map((h) => h.lives) }; });
+    if (c.screen !== "game" || c.level !== 3 || c.score < 55 || c.up[0] !== 2 || c.lives[3] > 1) fail(`continue did not restore progress: ${JSON.stringify(c)}`);
+    await s(() => { localStorage.removeItem("zc_progress"); window.__zc.G.screen = "menu"; });
+
     // Touch: tap starts, sticks drive the tank.
     const tp = await browser.newPage({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true });
     tp.on("pageerror", (e) => errors.push(`touch: ${e.message}`));

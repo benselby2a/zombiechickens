@@ -3,7 +3,7 @@
 // visible area (see view.js) to the whole canvas. UI anchors to view.l/r/t/b (inside safe areas).
 import { W, H, DEG, FONT, SMALL_FONT, BIG_FONT, SCALE, clamp01, half } from "./config.js";
 import { img, tinted } from "./assets.js";
-import { G, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON } from "./game.js";
+import { G, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, CONTINUE_BUTTON, savedProgress } from "./game.js";
 import { isMuted } from "./audio.js";
 import { touch, STICK_RADIUS, isTouchUI } from "./touch.js";
 import { pad } from "./input.js";
@@ -117,13 +117,21 @@ function drawMenu() {
     : ["HOW TO PLAY (KEYBOARD)",
       "Drive: ARROW KEYS or W A S D      Fire: SPACE      Turn turret: N / M or Q / E",
       "Upgrades: 1 Kinetic, 2 Power, 3 Tactics (once you have the points)",
-      "Pause: P      Mute: X      Menu: ESC      Every 5th level has a BOSS!",
+      "Pause: P      Mute: X      Menu: ESC      C: continue saved game      Every 5th level has a BOSS!",
       pad(0) ? "Gamepad: left stick drive, right stick aim, RT fire, X / Y / B upgrades, START pause" : null,
       goal].filter(Boolean);
   controlsPanel(lines, 365);
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   if (isTouchUI() && !standalone) {
     text("Tip: tap Share, then 'Add to Home Screen' to play full screen", W / 2, view.b - 70, "#ffe0a0", { align: "center" });
+  }
+  const saved = savedProgress();
+  if (saved) {
+    const b = CONTINUE_BUTTON;
+    roundRect(b.x, b.y, b.w, b.h, 14, "rgba(255,140,30,0.85)", "white");
+    const label = `CONTINUE  (level ${saved.level + 1}, score ${saved.score})`;
+    text(label, b.x + b.w / 2, b.y + 14, "white", { font: `28px ${FONT}`, align: "center" });
+    if (!isTouchUI()) text("press C", b.x + b.w - 14, b.y + b.h - 22, "rgba(255,255,255,0.8)", { align: "right", font: `16px ${FONT}`, shadow: false });
   }
   if (G.best.score > 0) text(`Best: ${G.best.score}  (level ${G.best.level})`, W / 2, 335, "#ffe0a0", { align: "center", font: `26px ${FONT}` });
   text("Coding: Ben Selby, Sound Effects: Tareq + Owen, Textures: Owen", W / 2, view.b - 34, "#ff6060", { align: "center" });
