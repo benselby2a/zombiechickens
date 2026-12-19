@@ -112,7 +112,7 @@ function drawMenu() {
     ? ["HOW TO PLAY (TOUCH)",
       "Left thumb: drag the DRIVE stick to steer and move the tank",
       "Right thumb: drag the AIM & FIRE stick to aim; hold it down to keep firing",
-      "Tap the upgrade buttons (top right) when they light up.  II = pause",
+      "Tap the upgrade buttons (top right) when they light up.  II (top right) = pause",
       goal]
     : ["HOW TO PLAY (KEYBOARD)",
       "Drive: ARROW KEYS or W A S D      Fire: SPACE      Turn turret: N / M or Q / E",
@@ -295,7 +295,7 @@ function drawButtons() {
   for (const b of buttons()) {
     if (b.action === "pause") {
       roundRect(b.x, b.y, b.w, b.h, 12, "rgba(0,0,0,0.5)", "rgba(255,255,255,0.7)");
-      text(G.paused ? "▶" : "II", b.x + b.w / 2, b.y + 10, "white", { font: `bold 30px ${FONT}`, align: "center" });
+      text(G.paused ? "▶" : "II", b.x + b.w / 2, b.y + 6, "white", { font: `bold 30px ${FONT}`, align: "center" });
     } else if (b.action === "menu" && G.screen === "game") {
       roundRect(b.x, b.y, b.w, b.h, 14, "rgba(0,0,0,0.6)", "white");
       text("QUIT TO MENU", b.x + b.w / 2, b.y + 18, "white", { font: `26px ${FONT}`, align: "center" });

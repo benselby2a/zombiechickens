@@ -153,11 +153,13 @@ const level = () => G.levels[G.currentlevel];
 // Rectangles in game space, shared by render.js (drawing) and hitButton (taps/clicks).
 export const MUTE_BUTTON = { action: "mute", x: 0, y: 0, w: 60, h: 48 };
 export const FULLSCREEN_BUTTON = { action: "fullscreen", x: 0, y: 0, w: 60, h: 48 };
+export const PAUSE_BUTTON = { action: "pause", x: 0, y: 0, w: 60, h: 48 };
 // Top-right buttons follow the visible area (and notch safe area), so call after every resize.
 export function layoutButtons() {
   MUTE_BUTTON.x = view.r - 68;
   FULLSCREEN_BUTTON.x = view.r - 136;
-  MUTE_BUTTON.y = FULLSCREEN_BUTTON.y = view.t + 8;
+  PAUSE_BUTTON.x = view.r - 204;
+  MUTE_BUTTON.y = FULLSCREEN_BUTTON.y = PAUSE_BUTTON.y = view.t + 8;
 }
 export function buttons() {
   const top = canFullscreen() ? [MUTE_BUTTON, FULLSCREEN_BUTTON] : [MUTE_BUTTON];
@@ -165,7 +167,7 @@ export function buttons() {
   if (G.screen === "intro") return [...top, { action: "skip", ...full }];
   if (G.screen === "menu") return [...top, { action: "start", ...full }];
   if (G.screen === "over") return [...top, { action: "menu", ...full }];
-  const list = [...top, { action: "pause", x: W / 2 - 40, y: view.t + 8, w: 80, h: 56 }];
+  const list = [...top, PAUSE_BUTTON];
   if (G.paused) list.push({ action: "menu", x: W / 2 - 110, y: H / 2 + 90, w: 220, h: 64 });
   else if (isTouchUI()) {
     for (let i = 0; i < 3; i++) list.push({ action: `upgrade${i}`, x: view.r - 250, y: view.t + 80 + i * 66, w: 230, h: 56 });
