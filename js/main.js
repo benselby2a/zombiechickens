@@ -5,10 +5,10 @@ import { computeView, view } from "./view.js";
 import { toggleFullscreen } from "./fullscreen.js";
 import { FX } from "./fx.js";
 import { loadImage, loadAllImages } from "./assets.js";
-import { loadEffects, loadMusic, playCue, playMusic, resumeAudio } from "./audio.js";
+import { loadEffects, loadMusic, playCue, playMusic, resumeAudio, suspendAudio } from "./audio.js";
 import { ignoreHeldKeys, setOnAnyKey, beginFrame, endFrame } from "./input.js";
 import { initTouch, setHitButton, setOnFirstPointer } from "./touch.js";
-import { G, update, hitButton, startGame, layoutButtons, beginIntro } from "./game.js";
+import { G, update, hitButton, startGame, layoutButtons, beginIntro, pauseIfPlaying } from "./game.js";
 import { initRender, render } from "./render.js";
 
 const canvas = document.getElementById("game");
@@ -72,13 +72,25 @@ function step() {
 
 let last = performance.now();
 let acc = 0;
+let idle = 0;
 function frame(t) {
   acc += Math.min(250, t - last);
   last = t;
   for (; acc >= STEP; acc -= STEP) if (started) step();
+  // A paused game is a still picture: redraw it only about 5 times a second to save battery.
+  if (G.paused && G.screen === "game" && started && ++idle % 12 !== 0) { requestAnimationFrame(frame); return; }
   render(started ? null : loading ? "Loading..." : "Tap or press any key to start");
   requestAnimationFrame(frame);
 }
+
+// Out of view (tab switch, minimise, app switch, lock): pause the game and stop the audio. The
+// browser already stops animation frames for hidden pages; coming back must not fast-forward.
+function sleep() { pauseIfPlaying(); suspendAudio(); }
+function wake() { acc = 0; last = performance.now(); idle = 0; resumeAudio(); }
+document.addEventListener("visibilitychange", () => (document.hidden ? sleep() : wake()));
+window.addEventListener("pagehide", sleep);
+window.addEventListener("pageshow", wake);
+window.addEventListener("blur", pauseIfPlaying); // clicked into another window
 
 async function init() {
   requestAnimationFrame(frame);

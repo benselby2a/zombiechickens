@@ -48,6 +48,8 @@ The canvas fills the window; never assume 1280x720 for anything at the screen ed
 The game opens with a story card (one line fades in at a time, haunting synthesised audio) then a 10 s Bond-style gun-sight intro (`G.screen === "intro"`; Enter, tap or Esc skips). Enemies spawn at the edge of the original 1280x720 field (not the far edge of a wide window) and fade in; speed and size match the original.
 Every 5th level has a boss (turkey boss art from the original, never used there): spawns mid-level, needs many hits (`bossLives`), costs a hutch 2 lives, drops a crate, worth 10 points. Mute: X key or the speaker button. Best score and progress (saved at the start of each level from level 2, cleared on game over; menu CONTINUE button or C) are saved per device in localStorage (`js/progress.js`).
 
+Leaving the page (hidden tab, minimise, blur) auto-pauses the game and suspends audio; a paused game redraws only ~5 times a second.
+
 The tank is kept inside the fence pen (`clampToPen`, shells and enemies pass through). The menu is drawn in the game world (dusk field, idling tank, wandering chickens). Level bar at top centre; upgrade buttons (touch) sit under the score panel on the left.
 
 Visuals: enemies waddle (`e.phase`), hutches crack and burn as they lose lives, tank treads animate (`p.tread`) and leave tread marks, kills leave fading corpses (`FX.tracks/corpses`), a boss gets a title card and health bar, kills in quick succession show a combo (display only), clearing a level shows a banner and confetti.

@@ -60,6 +60,16 @@ const server = http.createServer((req, res) => {
     await s(() => window.__zc.tick(200));
     if ((await s(() => window.__zc.G.currentlevel)) !== 0) fail("level 1 did not start");
 
+    // Leaving the page pauses the game (window blur, then hidden tab); P resumes.
+    await s(() => window.dispatchEvent(new Event("blur")));
+    if (!(await s(() => window.__zc.G.paused))) fail("blur did not pause the game");
+    await page.keyboard.press("KeyP");
+    await s(() => window.__zc.tick(2));
+    if (await s(() => window.__zc.G.paused)) fail("P did not resume");
+    await s(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
+    if (!(await s(() => window.__zc.G.paused))) fail("hidden tab did not pause the game");
+    await s(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); document.dispatchEvent(new Event("visibilitychange")); window.__zc.G.paused = false; });
+
     // Play ~2 minutes of game time with the tank aiming at the nearest enemy.
     const stats = await s(() => {
       const { G, tick } = window.__zc;

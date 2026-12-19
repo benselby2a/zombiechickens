@@ -105,6 +105,11 @@ function recordBest() {
   save("best", G.best);
 }
 
+// Called when the page goes out of view (tab switch, minimise, app switch): never lose a life while away.
+export function pauseIfPlaying() {
+  if (G.screen === "game") G.paused = true;
+}
+
 export function backToMenu() {
   if (G.screen === "game") recordBest();
   G.menuFade = 1;

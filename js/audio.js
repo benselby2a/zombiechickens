@@ -70,7 +70,12 @@ export const loadMusic = () => Promise.all(Object.values(CUES).filter((c) => c.l
 // Browsers suspend audio when the tab is hidden, the phone is locked or a call interrupts it
 // (Safari reports "interrupted"), and it does not restart by itself. Wake it on every chance.
 export function resumeAudio() {
+  if (document.hidden) return; // stay quiet (and off the battery) while the page is not visible
   if (ctx && ctx.state !== "running" && ctx.state !== "closed") ctx.resume().catch(() => {});
+}
+// Stops the audio hardware while the page is hidden; resumeAudio brings it back.
+export function suspendAudio() {
+  if (ctx && ctx.state === "running") ctx.suspend().catch(() => {});
 }
 if (ctx) {
   ctx.onstatechange = () => { if (ctx.state !== "running") setTimeout(resumeAudio, 250); };
