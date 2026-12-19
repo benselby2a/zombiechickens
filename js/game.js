@@ -8,7 +8,7 @@ import { spriteMatrix, texturesCollide } from "./collision.js";
 import { Player, Hutch, Level, EnemyGen, Text, LEVELS, COST, BOSS_EVERY, prune } from "./entities.js";
 import { down, released, pad, padDown, padReleased } from "./input.js";
 import { touch, stickVector, takeActions, isTouchUI } from "./touch.js";
-import { view, pace } from "./view.js";
+import { view } from "./view.js";
 import { canFullscreen } from "./fullscreen.js";
 import * as fx from "./fx.js";
 import { FRAMES, eventsAt, TARGET, MUZZLE, AIM, TITLE, T, FPS, stampPos } from "./intro.js";
@@ -310,11 +310,11 @@ function moveAll() {
     if (h.hit > 0) h.hit--;
     if (h.alive && h.lives <= 2 && G.frame % 20 === 0) fx.hutchSmokeFx(h);
   }
-  const k = pace();
   for (const e of G.egen.enemies) {
     if (!e || !e.alive) continue;
-    e.pos.x += Math.sin(e.angle) * e.speed * k;
-    e.pos.y -= Math.cos(e.angle) * e.speed * k;
+    e.age++;
+    e.pos.x += Math.sin(e.angle) * e.speed;
+    e.pos.y -= Math.cos(e.angle) * e.speed;
     const m = mask(img[e.tex]);
     e.mat = spriteMatrix(m.w, m.h, e.angle, e.scale, e.pos.x, e.pos.y);
   }

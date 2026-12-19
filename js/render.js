@@ -144,7 +144,7 @@ function drawOver() {
 // ---------------------------------------------------------------- the field
 function drawEnemy(e) {
   const t = img[e.tex];
-  sprite(t, e.pos.x, e.pos.y, e.angle, half(t.width), half(t.height), e.scale, 1, e.angle < Math.PI);
+  sprite(t, e.pos.x, e.pos.y, e.angle, half(t.width), half(t.height), e.scale, clamp01(e.age / 60), e.angle < Math.PI);
   if (!e.boss) return;
   const w = 100, x = e.pos.x - w / 2, y = e.pos.y - 90;
   roundRect(x - 3, y - 3, w + 6, 14, 6, "rgba(0,0,0,0.75)");

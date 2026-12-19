@@ -1,6 +1,6 @@
 // Game objects and their rules (Tank.cs, EnemyGen.cs, Structs.cs). Pure logic, no DOM:
 // textures are referenced by image key (see assets.js) so this module runs in Node tests.
-import { SCALE, DEG, rand, randInt, half } from "./config.js";
+import { W, H, SCALE, DEG, rand, randInt, half } from "./config.js";
 import { view } from "./view.js";
 
 export const COST = [0, 10, 20, 40, 80, 160, 320, 640, 1000];
@@ -234,23 +234,24 @@ export class EnemyGen {
     if (i < 0) return null;
     return (this.enemies[i] = this.makeEnemy(boss, tier));
   }
-  // Enemies appear just outside a random corner of the visible area and walk in a straight line
-  // across the field, so on wide or tall screens they still walk in rather than pop into view.
+  // Enemies appear just outside a random corner of the original 1280x720 field (not the far edge
+  // of a wide window) and fade in as they walk across it in a straight line.
   makeEnemy(boss = false, tier = 0) {
     const v = randInt(100);
     const type = boss ? BOSS_TYPE : v > 95 ? ENEMY_TYPES[2] : v > 85 ? ENEMY_TYPES[1] : ENEMY_TYPES[0];
     const lives = boss ? bossLives(tier) : type.lives;
     const n = rand();
     const out = 30;
-    let x = view.x0 - out, y = view.y0 - out, angle = 100;
-    if (n <= 0.25) { x = view.x1 + out; y = view.y0 - out; angle = 215; }
-    else if (n <= 0.5) { x = view.x1 + out; y = view.y1 + out; angle = 285; }
-    else if (n <= 0.75) { x = view.x0 - out; y = view.y1 + out; angle = 30; }
+    let x = -out, y = -out, angle = 100;
+    if (n <= 0.25) { x = W + out; y = -out; angle = 215; }
+    else if (n <= 0.5) { x = W + out; y = H + out; angle = 285; }
+    else if (n <= 0.75) { x = -out; y = H + out; angle = 30; }
     return {
       pos: { x: x + randInt(30) - 5, y: y + randInt(30) - 5 },
       angle: (angle + randInt(40)) * DEG,
       speed: (rand() * this.speed + 0.1) * (boss ? 0.7 : 1),
       alive: true,
+      age: 0, // updates since spawning; drives the fade-in
       tex: type.tex,
       scale: type.scale,
       squashable: type.squash,

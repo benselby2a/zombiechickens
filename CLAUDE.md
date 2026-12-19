@@ -45,7 +45,7 @@ Static site, no build step: GitHub Pages serves `main` from the repo root. Singl
 The canvas fills the window; never assume 1280x720 for anything at the screen edge. Use `view.x0/x1/y0/y1` for backgrounds, spawn and cleanup, and `view.l/r/t/b` for UI. Pointer input goes through `toWorld`. New effects: add an emitter to `fx.js` (with a cap in `CAPS`), call it from `game.js`, and draw it in `render_fx.js`. Dusk darkness grows with level (`drawLighting`). Rendering is scaled down on big screens (`MAX_PIXELS` in `view.js`) to stay fast on iPads.
 
 ## Gameplay additions
-The game opens with a 10 s Bond-style gun-sight intro (`G.screen === "intro"`; Enter, tap or Esc skips). Enemy speed is scaled by `pace()` (view.js) so crossing a wider or taller window takes the same time as the 16:9 original; sizes stay fixed.
+The game opens with a 10 s Bond-style gun-sight intro (`G.screen === "intro"`; Enter, tap or Esc skips). Enemies spawn at the edge of the original 1280x720 field (not the far edge of a wide window) and fade in; speed and size match the original.
 Every 5th level has a boss (turkey boss art from the original, never used there): spawns mid-level, needs many hits (`bossLives`), costs a hutch 2 lives, drops a crate, worth 10 points. Mute: X key or the speaker button. Best score is saved per device.
 
 ## Deliberate changes from the original

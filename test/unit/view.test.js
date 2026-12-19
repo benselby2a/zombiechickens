@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeView, toWorld, pace, view } from "../../js/view.js";
+import { computeView, toWorld, view } from "../../js/view.js";
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
 
@@ -43,12 +43,3 @@ test("client coordinates map to world coordinates", () => {
   computeView(1280, 720, 1);
 });
 
-test("enemy pace compensates for the extra distance on other screen shapes", () => {
-  computeView(1920, 1080, 1);
-  near(pace(), 1); // 16:9: exactly the original speed
-  computeView(2520, 1080, 1); // ultrawide
-  assert.ok(pace() > 1.2 && pace() < 1.35);
-  computeView(1024, 768, 1);
-  assert.ok(pace() > 1 && pace() < 1.1);
-  computeView(1280, 720, 1);
-});

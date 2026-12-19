@@ -27,8 +27,6 @@ export function computeView(cssW, cssH, dpr = 1, safe = {}) {
 
 // How much farther enemies now walk than on the original 16:9 layout (exactly 1 on a 16:9 window).
 // Enemy speed is multiplied by this so a wave reaches the hutches as fast as it always did,
-// whatever the screen shape. Sizes and the arena are unchanged.
-export const pace = () => Math.hypot(view.w, view.h) / Math.hypot(W, H);
 
 // Client (CSS pixel) position inside a canvas rect -> world coordinates.
 export const toWorld = (clientX, clientY, rect) => ({
