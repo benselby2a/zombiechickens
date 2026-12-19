@@ -219,14 +219,14 @@ export function layoutButtons() {
   FULLSCREEN_BUTTON.x = view.r - gap * 3;
   MUTE_BUTTON.y = FULLSCREEN_BUTTON.y = PAUSE_BUTTON.y = view.t + 8;
 }
-// Menu choices in a row: Continue (only with a save), New game, High scores (once there is one).
+// Menu choices stacked in the centre: Continue (only with a save), New game, High scores (once there is one).
 export function menuButtons() {
   const items = [];
   if (savedProgress()) items.push({ action: "continue", label: "CONTINUE", key: "Enter" });
   items.push({ action: "new", label: "NEW GAME", key: savedProgress() ? "N" : "Enter" });
   if (G.runs.length) items.push({ action: "scores", label: "HIGH SCORES", key: "H" });
-  const w = 280, gap = 20, x0 = W / 2 - (items.length * w + (items.length - 1) * gap) / 2;
-  return items.map((it, i) => ({ ...it, x: x0 + i * (w + gap), y: 540, w, h: 62 }));
+  const w = 380, h = 64, gap = 14;
+  return items.map((it, i) => ({ ...it, x: W / 2 - w / 2, y: 310 + i * (h + gap), w, h }));
 }
 
 export function buttons() {

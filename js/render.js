@@ -6,7 +6,6 @@ import { img, tinted } from "./assets.js";
 import { G, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, menuButtons, savedProgress } from "./game.js";
 import { isMuted, getVolume } from "./audio.js";
 import { touch, STICK_RADIUS, isTouchUI } from "./touch.js";
-import { pad } from "./input.js";
 import { view } from "./view.js";
 import { FX } from "./fx.js";
 import { canFullscreen, isFullscreen } from "./fullscreen.js";
@@ -89,50 +88,38 @@ function backdrop() {
   ctx.fillRect(view.x0, view.y0, view.w, view.h);
 }
 
-function controlsPanel(lines, y) {
-  const h = lines.length * 28 + 20;
-  panel(W / 2 - 560, y, 1120, h);
-  lines.forEach((l, i) => text(l, W / 2, y + 12 + i * 28, i === 0 ? "#ffc864" : "white", { align: "center", font: `21px ${FONT}` }));
+// One short row of labelled controls instead of a paragraph.
+function controlsStrip() {
+  const cells = isTouchUI()
+    ? [["DRIVE", "left stick"], ["AIM + FIRE", "right stick"], ["UPGRADES", "tap the buttons"]]
+    : [["DRIVE", "WASD / arrows"], ["FIRE", "Space"], ["AIM", "Q E  or  N M"], ["UPGRADES", "1  2  3"], ["PAUSE", "P / Esc"]];
+  const w = 1000, x0 = W / 2 - w / 2, cw = w / cells.length, y = 590;
+  roundRect(x0 - 10, y - 12, w + 20, 72, 14, "rgba(0,0,0,0.5)", "rgba(255,255,255,0.15)");
+  cells.forEach(([k, v], i) => {
+    const cx = x0 + cw * (i + 0.5);
+    text(k, cx, y - 4, "#ffc864", { align: "center", font: `15px ${FONT}`, shadow: false });
+    text(v, cx, y + 20, "white", { align: "center", font: `22px ${FONT}`, shadow: false });
+  });
 }
 
 // ---------------------------------------------------------------- screens
 function drawMenu() {
   const pulse = 1.8 * (1 + 0.02 * Math.sin(G.now / 400));
-  drawTitle(W / 2, 130, pulse, 1, Infinity, true);
-  if (savedProgress()) {
-    text("WELCOME BACK!", W / 2, 250, "#ffe0a0", { font: `56px ${FONT}`, align: "center" });
-  } else if (isTouchUI()) {
-    text("TAP ANYWHERE TO BEGIN!", W / 2, 245, "#ffe0a0", { font: `56px ${FONT}`, align: "center" });
-  } else {
-    centred(img.t_pressenter, W / 2, 290, 0.9);
-  }
-  const goal = "Protect the hutches from the zombie chickens! Run over chicks, drive into crates for power-ups.";
-  const lines = isTouchUI()
-    ? ["HOW TO PLAY (TOUCH)",
-      "Left thumb: drag the DRIVE stick to steer and move the tank",
-      "Right thumb: drag the AIM & FIRE stick to aim; hold it down to keep firing",
-      "Tap the upgrade buttons (under your score, left) when they light up.  II (top right) = pause",
-      goal]
-    : ["HOW TO PLAY (KEYBOARD)",
-      "Drive: ARROW KEYS or W A S D      Fire: SPACE      Turn turret: N / M or Q / E",
-      "Upgrades: 1 Kinetic, 2 Power, 3 Tactics (once you have the points)",
-      "Pause: P      Mute: X      Pause menu: ESC      Every 5th level has a BOSS!",
-      pad(0) ? "Gamepad: left stick drive, right stick aim, RT fire, X / Y / B upgrades, START pause" : null,
-      goal].filter(Boolean);
-  controlsPanel(lines, 365);
-  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-  if (isTouchUI() && !standalone) {
-    text("Tip: Share > Add to Home Screen hides Safari's bars (full screen)", W / 2, view.b - 70, "#ffe0a0", { align: "center" });
-  }
+  drawTitle(W / 2, 120, pulse, 1, Infinity, true);
+  if (G.best.score > 0) text(`BEST  ${G.best.score}  ·  LEVEL ${G.best.level}`, W / 2, 262, "#ffe0a0", { align: "center", font: `24px ${FONT}` });
   const saved = savedProgress();
   for (const b of menuButtons()) {
     const main = b.action === "continue" || (b.action === "new" && !saved);
-    roundRect(b.x, b.y, b.w, b.h, 14, main ? "rgba(255,140,30,0.88)" : "rgba(30,30,40,0.8)", "white");
-    const label = b.action === "continue" ? `CONTINUE  (LEVEL ${saved.level + 1})` : b.label;
-    text(label, b.x + b.w / 2, b.y + (isTouchUI() ? 16 : 10), "white", { font: `${b.action === "continue" ? 22 : 26}px ${FONT}`, align: "center" });
-    if (!isTouchUI()) text(`press ${b.key}`, b.x + b.w / 2, b.y + 40, "rgba(255,255,255,0.75)", { align: "center", font: `15px ${FONT}`, shadow: false });
+    roundRect(b.x, b.y, b.w, b.h, 14, main ? "rgba(255,140,30,0.92)" : "rgba(16,16,26,0.94)", main ? "white" : "rgba(255,255,255,0.45)");
+    const label = b.action === "continue" ? `CONTINUE · LEVEL ${saved.level + 1}` : b.label;
+    text(label, b.x + b.w / 2, b.y + (isTouchUI() ? 16 : 14), "white", { font: `${b.action === "continue" ? 24 : 28}px ${FONT}`, align: "center" });
+    if (!isTouchUI()) text(b.key, b.x + b.w - 14, b.y + 24, "rgba(255,255,255,0.6)", { align: "right", font: `15px ${FONT}`, shadow: false });
   }
-  if (G.best.score > 0) text(`Best: ${G.best.score}  (level ${G.best.level})`, W / 2, 335, "#ffe0a0", { align: "center", font: `26px ${FONT}` });
+  controlsStrip();
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (isTouchUI() && !standalone) {
+    text("Tip: Share > Add to Home Screen hides Safari's bars", W / 2, 662, "rgba(255,224,160,0.8)", { align: "center", font: `16px ${FONT}`, shadow: false });
+  }
   const when = new Date(VERSION.time).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   text(`v${VERSION.build} (after ${VERSION.base})  ${when}`, view.l + 14, view.b - 24, "rgba(255,255,255,0.45)", { font: `14px ${FONT}`, shadow: false });
   text("Coding: Ben Selby, Sound Effects: Tareq + Owen, Textures: Owen", W / 2, view.b - 34, "#ff6060", { align: "center" });
