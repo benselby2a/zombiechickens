@@ -19,7 +19,8 @@ test("surges are capped, come from valid corners and stay sorted calm-first", ()
     assert.ok(w.corners.every((c) => c >= 0 && c <= 3));
   }
   assert.equal(plan[0].kind, "calm");
-  assert.equal(planWaves(0, 3).length, 2); // 1 calm then 1 surge of 2
+  assert.deepEqual(planWaves(0, 3), [{ kind: "calm", count: 3, corners: null }]); // first levels: no surge
+  assert.ok(planWaves(2, 7).some((w) => w.kind === "surge"));
 });
 
 test("combo multiplier steps up", () => {

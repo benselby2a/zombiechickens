@@ -3,6 +3,7 @@
 // (two from level 10) after a warning. The total always equals the level's enemy count.
 
 const SURGE_SHARE = 0.6; // fraction of a level's enemies that arrive in surges
+const MIN_FOR_SURGE = 6; // levels with fewer enemies (the first two) are a plain trickle
 const SURGE_CAP = 40; // no surge bigger than this (the rest trickles in)
 
 export const surgeCount = (levelIndex) => (levelIndex < 4 ? 1 : levelIndex < 9 ? 2 : 3);
@@ -13,6 +14,7 @@ const split = (n, k) => Array.from({ length: k }, (_, i) => Math.floor(n / k) + 
 // Corners are 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left.
 // Returns [{ kind: "calm" | "surge", count, corners: number[] | null }] in the order they happen.
 export function planWaves(levelIndex, total) {
+  if (total < MIN_FOR_SURGE) return [{ kind: "calm", count: total, corners: null }]; // too few enemies for a surge to mean anything
   const k = surgeCount(levelIndex);
   const surgeTotal = Math.min(Math.round(total * SURGE_SHARE), k * SURGE_CAP);
   const surges = split(surgeTotal, k);
