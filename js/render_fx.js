@@ -1,7 +1,7 @@
 // Drawing for the field's visual effects (state lives in fx.js): shadows, scorch marks, smoke,
 // particles, shockwave rings, floating text, the dusk lighting pass, rain and the vignette.
 // All coordinates are world units; render.js sets the transform.
-import { FONT, clamp, clamp01 } from "./config.js";
+import { FONT, W, H, clamp, clamp01 } from "./config.js";
 import { img, tinted } from "./assets.js";
 import { view } from "./view.js";
 import { FX } from "./fx.js";
@@ -327,5 +327,16 @@ export function drawVignette() {
 export function drawLightning() {
   if (G.flashAmt <= 0) return;
   ctx.fillStyle = `rgba(204,204,255,${0.55 * G.flashAmt})`;
+  ctx.fillRect(view.x0, view.y0, view.w, view.h);
+}
+
+// Red pulse around the screen edge for about half a second after a hutch is hit.
+export function drawHurt(age) {
+  const a = 1 - age / 600;
+  if (a <= 0) return;
+  const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(view.w, view.h) * 0.3, W / 2, H / 2, Math.hypot(view.w, view.h) / 2);
+  g.addColorStop(0, "rgba(220,20,20,0)");
+  g.addColorStop(1, `rgba(220,20,20,${0.5 * a})`);
+  ctx.fillStyle = g;
   ctx.fillRect(view.x0, view.y0, view.w, view.h);
 }

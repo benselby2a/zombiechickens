@@ -90,6 +90,7 @@ export function killFx(e, p) {
   emit("feather", p.x, p.y, big ? 45 : e.tex === "turkey" ? 12 : 8, { colors: FEATHERS[e.tex] || FEATHERS.chick, speed: big ? 5 : 3, life: 55, size: big ? 9 : 6 });
   emit("spark", p.x, p.y, big ? 25 : 4, { colors: ["#ff4030", "#ff8040"], speed: 3, life: 22, size: 2 });
   floatText(p.x, p.y - 20, `+${e.value}`, big ? "#ff7050" : "#fff2a0", big ? 40 : 22);
+  if (!big && e.tex !== "chick") addShake(e.tex === "turkey" ? 4 : 2);
   if (big) {
     addShake(20);
     ring(p.x, p.y, 240, "255,120,60", 40);

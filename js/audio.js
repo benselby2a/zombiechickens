@@ -127,7 +127,7 @@ if (ctx) {
   }
 }
 
-export function playCue(name) {
+export function playCue(name, vary = 0) { // vary: random pitch spread so repeats do not sound identical
   const cue = CUES[name];
   if (!ctx || !cue || !buffers[cue.file]) return null;
   if (ctx.state !== "running") resumeAudio();
@@ -135,6 +135,7 @@ export function playCue(name) {
   const src = ctx.createBufferSource();
   src.buffer = buffers[cue.file];
   src.loop = !!cue.loop;
+  if (vary) src.playbackRate.value = 1 + (Math.random() - 0.5) * vary * 2;
   const gain = ctx.createGain();
   gain.gain.value = Math.pow(10, cue.vol / 2000);
   src.connect(gain).connect(master);

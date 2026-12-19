@@ -5,7 +5,7 @@ import { img, mask } from "./assets.js";
 import { playCue, playMusic, toggleMute, playHaunt, nudgeVolume, setLoops } from "./audio.js";
 import { load, save } from "./storage.js";
 import { spriteMatrix, texturesCollide } from "./collision.js";
-import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune } from "./entities.js";
+import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune, hitStop } from "./entities.js";
 import { down, released, pad, padDown, padReleased } from "./input.js";
 import { touch, stickVector, takeActions, isTouchUI } from "./touch.js";
 import { view } from "./view.js";
@@ -21,6 +21,8 @@ export const G = {
   kills: 0, // total this run, shown on the game over screen
   combo: 0, // kills in quick succession (display only)
   comboAt: 0,
+  freeze: 0, // frames of hit-stop left: the simulation holds still for a moment on a big hit
+  hurtAt: -1e9, // when a hutch last took damage (red edge pulse)
   clearAt: -1e9, // when the last level was cleared (banner)
   theme: THEMES[0], // look of the current level (themes.js)
   introFrame: 0,
@@ -90,7 +92,7 @@ export function startGame(resume = false) {
   fx.resetFx();
   Object.assign(G, {
     screen: "game", paused: false, displayBorder: false, blood: [], particles: [],
-    kills: 0, combo: 0, comboAt: 0, clearAt: -1e9, menuFade: 1,
+    kills: 0, combo: 0, comboAt: 0, clearAt: -1e9, menuFade: 1, freeze: 0, hurtAt: -1e9,
     currentpickup: null, currentlevel: saved ? saved.level - 1 : -1, rest: G.now + 2500,
   });
   playMusic("happygame");
@@ -343,7 +345,7 @@ function controlPlayer() {
   const fireKey = keyboardControl(p);
   const fireAnalog = analogControl(p);
   if ((fireKey || fireAnalog) && p.fire(G.now)) {
-    playCue(p.weapon.shootsnd);
+    playCue(p.weapon.shootsnd, 0.08);
     fx.muzzleFx(p);
     p.recoil = 5;
   }
@@ -469,7 +471,8 @@ function markKill(e) {
 }
 
 function enemyKilled(e, sound, hit, crateChance) {
-  playCue(sound);
+  playCue(sound, 0.12);
+  G.freeze = Math.max(G.freeze, hitStop(e));
   markKill(e);
   fx.killFx(e, hit);
   G.player.points += e.value;
@@ -501,7 +504,7 @@ function shellCollisions() {
         fx.hitFx(hit);
       }
       if (s.passthrough <= 0) s.alive = false;
-      playCue(s.hitsnd);
+      playCue(s.hitsnd, 0.1);
       addExplosion(hit, 5, 30, 1000, "exp");
       addBlood(hit, "blood", 5000);
       break;
@@ -579,8 +582,10 @@ function hutchCollisions() {
       h.loseLife(e.damage);
       h.hit = 12;
       fx.hutchHitFx(hit);
+      G.freeze = Math.max(G.freeze, 3);
+      G.hurtAt = G.now;
       if (!h.alive) fx.hutchDestroyedFx(h);
-      playCue("bang");
+      playCue("bang", 0.1);
       addExplosion(hit, 10, 25, 2000, "huthit");
       return;
     }
@@ -706,7 +711,10 @@ export function update() {
     if (rand() < 0.05) addBlood({ x: view.x0 + rand() * view.w, y: view.y0 + rand() * view.h }, "blood", 5000);
   } else {
     if (released("KeyP") || padReleased(0, 9)) togglePause();
-    if (!G.paused) {
+    if (!G.paused && G.freeze > 0) {
+      G.freeze--; // hit-stop: hold the frame (loops keep playing)
+      loopsWant.push("rain");
+    } else if (!G.paused) {
       playMusic("happygame");
       controlPlayer();
       manageGame();

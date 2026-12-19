@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Weapon, Player, Level, Hutch, EnemyGen, COST, prune } from "../../js/entities.js";
+import { Weapon, Player, Level, Hutch, EnemyGen, COST, prune, hitStop } from "../../js/entities.js";
 
 test("upgrades follow the original tables and stop at level 8", () => {
   const w = new Weapon();
@@ -102,4 +102,10 @@ test("the tank is kept inside the fence pen at any heading", async () => {
   p.angle = 0.3; p.pos = { x: 640, y: 360 };
   clampToPen(p);
   assert.deepEqual(p.pos, { x: 640, y: 360 });
+});
+
+test("hit-stop grows with enemy size", () => {
+  const f = (tex, boss = false) => hitStop({ tex, boss });
+  assert.equal(f("chick"), 0);
+  assert.ok(f("chicken") < f("turkey") && f("turkey") < f("turkeyboss", true));
 });

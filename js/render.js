@@ -615,6 +615,7 @@ export function render(splash) {
   } else if (G.screen === "game") {
     drawField();
     rfx.drawVignette();
+    rfx.drawHurt(G.now - G.hurtAt);
     rfx.drawLightning();
     drawHud();
     drawLevelBar();

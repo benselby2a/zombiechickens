@@ -299,3 +299,6 @@ export function clampToPen(p) {
   p.pos.x = Math.min(Math.max(p.pos.x, PEN.l + ex), PEN.r - ex);
   p.pos.y = Math.min(Math.max(p.pos.y, PEN.t + ey), PEN.b - ey);
 }
+
+// Frames the game holds still when this enemy dies (hit-stop): bigger enemies hit harder.
+export const hitStop = (e) => (e.boss ? 6 : e.tex === "turkey" ? 2 : e.tex === "chicken" ? 1 : 0);
