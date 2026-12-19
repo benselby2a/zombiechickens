@@ -210,8 +210,9 @@ function manageGame() {
     for (let i = 0; i < limit && lvl.currentenemy < lvl.maxenemy; i++) {
       const boss = lvl.currentenemy === lvl.bossAt;
       const e = G.egen.spawnOne(boss, Math.floor(G.currentlevel / BOSS_EVERY));
+      if (!e) break; // no free slot: try again next update instead of losing this spawn (or the boss)
       lvl.currentenemy++;
-      if (e && e.boss) {
+      if (e.boss) {
         G.bossAlert = G.now + 3000;
         playCue("siren");
       }

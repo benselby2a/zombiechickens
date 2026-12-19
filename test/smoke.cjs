@@ -68,7 +68,7 @@ const server = http.createServer((req, res) => {
     if (stats.score <= 0) fail(`no kills in 2 min of firing: ${JSON.stringify(stats)}`);
 
     // Boss: jump to level 5 (index 4) with slow enemies and wait for the boss to spawn.
-    await s(() => { const { G } = window.__zc; G.currentlevel = 4; G.rest = -1; G.egen.setupEnemies(G.levels[4].maxenemy, 0.01); });
+    await s(() => { const { G } = window.__zc; G.screen = "game"; G.hutches.forEach((h) => { h.alive = true; h.lives = 4; }); G.egen.killAll(); G.currentlevel = 4; G.rest = -1; G.egen.setupEnemies(G.levels[4].maxenemy, 0.01); });
     const boss = await s(() => {
       const { G, tick } = window.__zc;
       for (let i = 0; i < 4000; i++) {
