@@ -8,13 +8,17 @@ import { spriteMatrix, texturesCollide } from "./collision.js";
 import { Player, Hutch, Level, EnemyGen, Text, LEVELS, COST, BOSS_EVERY, prune } from "./entities.js";
 import { down, released, pad, padDown, padReleased } from "./input.js";
 import { touch, stickVector, takeActions, isTouchUI } from "./touch.js";
-import { view } from "./view.js";
+import { view, pace } from "./view.js";
 import { canFullscreen } from "./fullscreen.js";
 import * as fx from "./fx.js";
+import { FRAMES, eventsAt, TARGET, MUZZLE, AIM, TITLE, T, FPS, stampPos } from "./intro.js";
 
 export const G = {
   now: 0,
-  screen: "menu", // "menu" | "game" | "over"
+  screen: "intro", // "intro" | "menu" | "game" | "over"
+  introFrame: 0,
+  introFlash: 0, // white flash 0..1, decays
+  menuFade: 0, // black overlay fading out after the intro
   paused: false,
   displayBorder: false,
   currentlevel: -1,
@@ -90,6 +94,59 @@ export function backToMenu() {
   playMusic("happymenu");
 }
 
+// ---------------------------------------------------------------- opening sequence
+export function beginIntro() {
+  fx.resetFx();
+  G.screen = "intro";
+  G.introFrame = 0;
+  G.introFlash = 0;
+}
+
+export function skipIntro() {
+  G.screen = "menu";
+  G.menuFade = 1;
+  G.introFlash = 0;
+  G.endtime = G.now;
+  playMusic("happymenu");
+}
+
+const INTRO_EVENTS = {
+  tankIn: () => playCue("rev"),
+  fire: () => {
+    playCue("gun2");
+    fx.muzzleAt(MUZZLE.x, MUZZLE.y, AIM);
+    fx.addShake(8);
+  },
+  hit: () => {
+    fx.killFx({ tex: "chicken", value: 1 }, TARGET);
+    playCue("squash");
+    playCue("c2");
+    fx.addShake(14);
+    G.introFlash = 1;
+  },
+  thunder: () => playCue("thunder"),
+  title: () => playCue("zombiechickens"),
+  stamp: () => {
+    const p = stampPos(TITLE.x, TITLE.y, TITLE.scale);
+    playCue("bang");
+    fx.addShake(16);
+    fx.ring(p.x, p.y, 260, "255,90,60", 30);
+    fx.emit("spark", p.x, p.y, 30, { colors: ["#ff6040", "#ffd080"], speed: 5, life: 26, size: 2 });
+    G.introFlash = 1;
+  },
+};
+
+function updateIntro() {
+  const f = G.introFrame;
+  const t = f / FPS;
+  for (const name of eventsAt(f)) INTRO_EVENTS[name]();
+  if (t < T.title) playCue("rain");
+  if (t > T.tankIn0) playCue(t < T.tankIn1 ? "moving" : "tank");
+  if (t >= T.title) { fx.emberFx(); playMusic("happymenu"); }
+  G.introFlash = G.introFlash < 0.02 ? 0 : G.introFlash * 0.9;
+  if (++G.introFrame >= FRAMES) skipIntro();
+}
+
 const level = () => G.levels[G.currentlevel];
 
 // ---------------------------------------------------------------- on-screen buttons
@@ -105,6 +162,7 @@ export function layoutButtons() {
 export function buttons() {
   const top = canFullscreen() ? [MUTE_BUTTON, FULLSCREEN_BUTTON] : [MUTE_BUTTON];
   const full = { x: view.x0, y: view.y0, w: view.w, h: view.h };
+  if (G.screen === "intro") return [...top, { action: "skip", ...full }];
   if (G.screen === "menu") return [...top, { action: "start", ...full }];
   if (G.screen === "over") return [...top, { action: "menu", ...full }];
   const list = [...top, { action: "pause", x: W / 2 - 40, y: view.t + 8, w: 80, h: 56 }];
@@ -123,8 +181,9 @@ export function hitButton(x, y) {
 function handleActions() {
   for (const a of takeActions()) {
     if (a === "mute") toggleMute();
+    else if (a === "skip" && G.screen === "intro") skipIntro();
     else if (a === "start" && G.screen === "menu") startGame();
-    else if (a === "menu" && G.screen !== "menu") backToMenu();
+    else if (a === "menu" && G.screen !== "menu" && G.screen !== "intro") backToMenu();
     else if (a === "pause" && G.screen === "game") G.paused = !G.paused;
     else if (a.startsWith("upgrade") && G.screen === "game" && !G.paused) buyUpgrade(Number(a.slice(7)));
   }
@@ -251,10 +310,11 @@ function moveAll() {
     if (h.hit > 0) h.hit--;
     if (h.alive && h.lives <= 2 && G.frame % 20 === 0) fx.hutchSmokeFx(h);
   }
+  const k = pace();
   for (const e of G.egen.enemies) {
     if (!e || !e.alive) continue;
-    e.pos.x += Math.sin(e.angle) * e.speed;
-    e.pos.y -= Math.cos(e.angle) * e.speed;
+    e.pos.x += Math.sin(e.angle) * e.speed * k;
+    e.pos.y -= Math.cos(e.angle) * e.speed * k;
     const m = mask(img[e.tex]);
     e.mat = spriteMatrix(m.w, m.h, e.angle, e.scale, e.pos.x, e.pos.y);
   }
@@ -489,9 +549,10 @@ export function update() {
   handleActions();
   if (released("KeyX")) toggleMute();
   if (released("Escape") || padReleased(0, 8)) {
-    if (G.screen !== "menu") backToMenu();
+    if (G.screen === "intro") skipIntro();
+    else if (G.screen !== "menu") backToMenu();
   }
-  if (rand() > 0.999) {
+  if (G.screen !== "intro" && rand() > 0.999) {
     G.flashAmt = 1;
     playCue("thunder");
   }
@@ -500,7 +561,11 @@ export function update() {
   // Fade the field in and out around level changes (OPACITY in the original).
   G.opacity = G.screen === "game" ? Math.abs(1 - (G.rest - G.now) / 2500) + 0.3 : G.opacity;
 
-  if (G.screen !== "game") {
+  G.menuFade = G.menuFade < 0.02 ? 0 : G.menuFade - 0.04;
+  if (G.screen === "intro") {
+    if (released("Enter", "Space") || padReleased(0, 0) || padReleased(0, 9)) skipIntro();
+    else updateIntro();
+  } else if (G.screen !== "game") {
     updateFog();
     playMusic("happymenu");
     const go = released("Enter", "Space") || padReleased(0, 9) || padReleased(0, 0);

@@ -45,7 +45,7 @@ export function drawDecals() {
   ctx.restore();
 }
 
-function shadow(x, y, rx, ry, angle = 0, alpha = 1) {
+export function shadow(x, y, rx, ry, angle = 0, alpha = 1) {
   ctx.globalAlpha = alpha;
   if (angle) {
     ctx.save();

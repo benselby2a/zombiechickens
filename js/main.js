@@ -8,7 +8,7 @@ import { loadImage, loadAllImages } from "./assets.js";
 import { loadEffects, loadMusic, playCue, playMusic, resumeAudio } from "./audio.js";
 import { ignoreHeldKeys, setOnAnyKey, beginFrame, endFrame } from "./input.js";
 import { initTouch, setHitButton, setOnFirstPointer } from "./touch.js";
-import { G, update, hitButton, startGame, layoutButtons } from "./game.js";
+import { G, update, hitButton, startGame, layoutButtons, beginIntro } from "./game.js";
 import { initRender, render } from "./render.js";
 
 const canvas = document.getElementById("game");
@@ -43,8 +43,7 @@ function start() {
   started = true;
   ignoreHeldKeys();
   resumeAudio();
-  playCue("zombiechickens");
-  playMusic("happymenu");
+  beginIntro();
   G.endtime = G.now;
   return true;
 }
@@ -94,4 +93,4 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 }
 
 // Test hook: run n updates synchronously, start the game, read state.
-window.__zc = { G, view, FX, start, startGame, tick: (n = 1) => { for (let i = 0; i < n; i++) step(); } };
+window.__zc = { G, view, FX, start, startGame, beginIntro, tick: (n = 1) => { for (let i = 0; i < n; i++) step(); } };

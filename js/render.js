@@ -11,11 +11,13 @@ import { view } from "./view.js";
 import { FX } from "./fx.js";
 import { canFullscreen, isFullscreen } from "./fullscreen.js";
 import * as rfx from "./render_fx.js";
+import { initRenderIntro, drawIntro, drawTitle } from "./render_intro.js";
 
 let ctx;
 export function initRender(canvas) {
   ctx = canvas.getContext("2d");
   rfx.initRenderFx(canvas);
+  initRenderIntro(canvas);
 }
 
 // ---------------------------------------------------------------- primitives
@@ -99,7 +101,7 @@ function controlsPanel(lines, y) {
 function drawMenu() {
   drawGrowingCreature(img.chicken);
   const pulse = 1.8 * (1 + 0.02 * Math.sin(G.now / 400));
-  centred(img.t_zombiechickens, W / 2, 130, pulse);
+  drawTitle(W / 2, 130, pulse);
   if (isTouchUI()) {
     text("TAP ANYWHERE TO BEGIN!", W / 2, 245, "#ffe0a0", { font: `56px ${FONT}`, align: "center" });
   } else {
@@ -393,7 +395,9 @@ export function render(splash) {
     text(splash, W / 2, 430, "white", { font: `36px ${FONT}`, align: "center" });
     return;
   }
-  if (G.screen === "game") {
+  if (G.screen === "intro") {
+    drawIntro();
+  } else if (G.screen === "game") {
     drawField();
     rfx.drawVignette();
     rfx.drawLightning();
@@ -415,4 +419,8 @@ export function render(splash) {
     rfx.drawLightning();
   }
   drawTopButtons();
+  if (G.menuFade > 0) {
+    ctx.fillStyle = `rgba(0,0,0,${G.menuFade})`;
+    ctx.fillRect(view.x0, view.y0, view.w, view.h);
+  }
 }

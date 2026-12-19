@@ -30,9 +30,22 @@ const server = http.createServer((req, res) => {
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     page.on("requestfailed", (r) => errors.push(`failed: ${r.url()}`));
     await page.goto(url);
-    await page.waitForFunction(() => window.__zc && window.__zc.start() !== false && window.__zc.G.screen === "menu", null, { timeout: 15000 }).catch(() => {});
+    await page.waitForFunction(() => window.__zc && window.__zc.start() !== false, null, { timeout: 15000 }).catch(() => {});
     const s = (fn, arg) => page.evaluate(fn, arg);
-    if ((await s(() => window.__zc.G.screen)) !== "menu") fail("did not reach menu");
+    if ((await s(() => window.__zc.G.screen)) !== "intro") fail("start did not open the intro");
+    // Step through every phase of the intro, letting the page render each one.
+    for (const f of [30, 100, 200, 330, 380, 400, 440, 480, 530, 560]) {
+      await s((n) => { const z = window.__zc; z.tick(n - z.G.introFrame); }, f);
+      await page.waitForTimeout(20);
+    }
+    await s(() => window.__zc.tick(100));
+    if ((await s(() => window.__zc.G.screen)) !== "menu") fail("intro did not end at the menu");
+    // Enter skips the intro.
+    await s(() => window.__zc.beginIntro());
+    await s(() => window.__zc.tick(30));
+    await page.keyboard.press("Enter");
+    await s(() => window.__zc.tick(2));
+    if ((await s(() => window.__zc.G.screen)) !== "menu") fail("Enter did not skip the intro");
 
     await page.keyboard.press("KeyX");
     await s(() => window.__zc.tick(2));
@@ -95,6 +108,9 @@ const server = http.createServer((req, res) => {
     tp.on("pageerror", (e) => errors.push(`touch: ${e.message}`));
     await tp.goto(url);
     await tp.waitForFunction(() => window.__zc && window.__zc.start() !== false, null, { timeout: 15000 });
+    await tp.touchscreen.tap(500, 400);
+    await tp.evaluate(() => window.__zc.tick(2));
+    if ((await tp.evaluate(() => window.__zc.G.screen)) !== "menu") fail("tap did not skip the intro");
     await tp.touchscreen.tap(500, 400);
     await tp.evaluate(() => window.__zc.tick(200));
     if ((await tp.evaluate(() => window.__zc.G.screen)) !== "game") fail("tap did not start the game");

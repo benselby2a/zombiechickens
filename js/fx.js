@@ -108,13 +108,13 @@ export function crushFx(e, p) {
   addShake(1.5);
 }
 
-export function muzzleFx(pl) {
-  const tx = pl.pos.x + Math.sin(pl.turretAngle) * 38;
-  const ty = pl.pos.y - Math.cos(pl.turretAngle) * 38;
-  emit("spark", tx, ty, 5, { colors: FIRE, speed: 5, life: 9, size: 2.5, dir: pl.turretAngle, spread: 0.8 });
+export function muzzleAt(tx, ty, angle) {
+  emit("spark", tx, ty, 5, { colors: FIRE, speed: 5, life: 9, size: 2.5, dir: angle, spread: 0.8 });
   puff(tx, ty, { r: 5, life: 22, a: 0.25, grow: 0.5 });
   light(tx, ty, 130, "255,190,90", 5, 0.9);
 }
+
+export const muzzleFx = (pl) => muzzleAt(pl.pos.x + Math.sin(pl.turretAngle) * 38, pl.pos.y - Math.cos(pl.turretAngle) * 38, pl.turretAngle);
 
 export function dustFx(pl) {
   const a = pl.angle;
