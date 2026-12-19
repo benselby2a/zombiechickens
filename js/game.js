@@ -168,8 +168,8 @@ export const PAUSE_BUTTON = { action: "pause", x: 0, y: 0, w: 60, h: 48 };
 // Top-right buttons follow the visible area (and notch safe area), so call after every resize.
 export function layoutButtons() {
   MUTE_BUTTON.x = view.r - 68;
-  FULLSCREEN_BUTTON.x = view.r - 136;
-  PAUSE_BUTTON.x = view.r - 204;
+  FULLSCREEN_BUTTON.x = view.r - 204;
+  PAUSE_BUTTON.x = view.r - 136;
   MUTE_BUTTON.y = FULLSCREEN_BUTTON.y = PAUSE_BUTTON.y = view.t + 8;
 }
 export function buttons() {
