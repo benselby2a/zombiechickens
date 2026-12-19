@@ -35,3 +35,22 @@ export function applySave(s, player, hutches) {
   player.points = s.points;
   hutches.forEach((h, i) => { h.lives = s.lives[i]; h.alive = h.lives > 0; });
 }
+
+// ---------------------------------------------------------------- high score table
+// The best few finished runs, each with its breakdown. Old saves only had a bare best score.
+export const MAX_RUNS = 5;
+
+export function validRuns(list, legacyBest) {
+  const ok = (r) => r && Number.isFinite(r.score) && r.score > 0 && Number.isFinite(r.level);
+  const runs = Array.isArray(list) ? list.filter(ok).map((r) => ({
+    score: r.score, level: r.level,
+    kills: Number.isFinite(r.kills) ? r.kills : null,
+    up: Array.isArray(r.up) && r.up.length === 3 && r.up.every(Number.isFinite) ? r.up : null,
+    date: Number.isFinite(r.date) ? r.date : null,
+  })) : [];
+  if (!runs.length && ok(legacyBest)) runs.push({ score: legacyBest.score, level: legacyBest.level, kills: null, up: null, date: null });
+  return runs.sort((a, b) => b.score - a.score).slice(0, MAX_RUNS);
+}
+
+// Returns the table with the run added (best first, capped).
+export const addRun = (runs, run) => [...runs, run].sort((a, b) => b.score - a.score).slice(0, MAX_RUNS);

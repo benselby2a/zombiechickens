@@ -32,3 +32,13 @@ test("bad or hand-edited saves are rejected", () => {
     assert.equal(validSave(bad, LEVELS.length), null);
   }
 });
+
+test("high score table keeps the best few runs, best first, and upgrades old saves", async () => {
+  const { addRun, validRuns, MAX_RUNS } = await import("../../js/progress.js");
+  let runs = [];
+  for (const score of [30, 90, 10, 60, 50, 70, 20]) runs = addRun(runs, { score, level: 2, kills: 5, up: [1, 1, 1], date: 1 });
+  assert.equal(runs.length, MAX_RUNS);
+  assert.deepEqual(runs.map((r) => r.score), [90, 70, 60, 50, 30]);
+  assert.deepEqual(validRuns(undefined, { score: 42, level: 3 }), [{ score: 42, level: 3, kills: null, up: null, date: null }]);
+  assert.deepEqual(validRuns([{ score: -1, level: 1 }, "junk", { score: 5, level: 1, up: [1, 2] }], { score: 0, level: 0 }).map((r) => [r.score, r.up]), [[5, null]]);
+});

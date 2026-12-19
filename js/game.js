@@ -11,7 +11,7 @@ import { touch, stickVector, takeActions, isTouchUI } from "./touch.js";
 import { view } from "./view.js";
 import { canFullscreen } from "./fullscreen.js";
 import * as fx from "./fx.js";
-import { makeSave, validSave, applySave } from "./progress.js";
+import { makeSave, validSave, applySave, validRuns, addRun } from "./progress.js";
 import { FRAMES, PRE, eventsAt, TARGET, MUZZLE, AIM, TITLE, T, FPS, stampPos } from "./intro.js";
 
 export const G = {
@@ -45,6 +45,7 @@ export const G = {
   currentpickup: null, // image key of the pickup banner
   fences: [],
   best: load("best", { score: 0, level: 0 }), // saved between visits
+  runs: [], // best finished runs with their breakdown (filled just below)
   newBest: false, // the run that just ended beat the saved best
   bossAlert: 0, // time until which the "BOSS" warning shows
 };
@@ -94,12 +95,14 @@ export function startGame(resume = false) {
 
 // Saves the run's score if it beats the stored best. Called once when a run ends.
 function recordBest() {
-  const score = G.player.score;
-  G.newBest = score > G.best.score;
-  if (G.newBest) {
-    G.best = { score, level: G.currentlevel + 1 };
-    save("best", G.best);
-  }
+  const p = G.player;
+  G.newBest = false;
+  if (p.score <= 0) return;
+  G.newBest = p.score > (G.runs[0] ? G.runs[0].score : 0);
+  G.runs = addRun(G.runs, { score: p.score, level: G.currentlevel + 1, kills: G.kills, up: p.weapon.levels(), date: Date.now() });
+  G.best = { score: G.runs[0].score, level: G.runs[0].level };
+  save("runs", G.runs);
+  save("best", G.best);
 }
 
 export function backToMenu() {
@@ -171,9 +174,10 @@ const level = () => G.levels[G.currentlevel];
 
 // ---------------------------------------------------------------- on-screen buttons
 // Rectangles in game space, shared by render.js (drawing) and hitButton (taps/clicks).
+G.runs = validRuns(load("runs", []), G.best);
+
 export const MUTE_BUTTON = { action: "mute", x: 0, y: 0, w: 60, h: 48 };
 export const FULLSCREEN_BUTTON = { action: "fullscreen", x: 0, y: 0, w: 60, h: 48 };
-export const CONTINUE_BUTTON = { action: "continue", x: W / 2 - 260, y: 540, w: 520, h: 60 };
 export const PAUSE_BUTTON = { action: "pause", x: 0, y: 0, w: 60, h: 48 };
 // Top-right buttons follow the visible area (and notch safe area), so call after every resize.
 export function layoutButtons() {
@@ -184,15 +188,26 @@ export function layoutButtons() {
   FULLSCREEN_BUTTON.x = view.r - gap * 3;
   MUTE_BUTTON.y = FULLSCREEN_BUTTON.y = PAUSE_BUTTON.y = view.t + 8;
 }
+// Menu choices in a row: Continue (only with a save), New game, High scores (once there is one).
+export function menuButtons() {
+  const items = [];
+  if (savedProgress()) items.push({ action: "continue", label: "CONTINUE", key: "Enter" });
+  items.push({ action: "new", label: "NEW GAME", key: savedProgress() ? "N" : "Enter" });
+  if (G.runs.length) items.push({ action: "scores", label: "HIGH SCORES", key: "H" });
+  const w = 280, gap = 20, x0 = W / 2 - (items.length * w + (items.length - 1) * gap) / 2;
+  return items.map((it, i) => ({ ...it, x: x0 + i * (w + gap), y: 540, w, h: 62 }));
+}
+
 export function buttons() {
   const top = canFullscreen() ? [MUTE_BUTTON, FULLSCREEN_BUTTON] : [MUTE_BUTTON];
   const full = { x: view.x0, y: view.y0, w: view.w, h: view.h };
   if (G.screen === "intro") return [...top, { action: "skip", ...full }];
   if (G.screen === "menu") {
-    const list = [...top];
-    if (savedProgress()) list.push(CONTINUE_BUTTON);
-    return [...list, { action: "start", ...full }];
+    const list = [...top, ...menuButtons()];
+    if (!savedProgress()) list.push({ action: "start", ...full }); // with no save, a tap anywhere starts
+    return list;
   }
+  if (G.screen === "scores") return [...top, { action: "menu", ...full }];
   if (G.screen === "over") return [...top, { action: "menu", ...full }];
   const list = [...top, PAUSE_BUTTON];
   if (G.paused) list.push({ action: "menu", x: W / 2 - 110, y: H / 2 + 90, w: 220, h: 64 });
@@ -212,7 +227,8 @@ function handleActions() {
     if (a === "mute") toggleMute();
     else if (a === "skip" && G.screen === "intro") skipIntro();
     else if (a === "continue" && G.screen === "menu") startGame(true);
-    else if (a === "start" && G.screen === "menu") startGame();
+    else if ((a === "start" || a === "new") && G.screen === "menu") startGame();
+    else if (a === "scores" && G.screen === "menu") G.screen = "scores";
     else if (a === "menu" && G.screen !== "menu" && G.screen !== "intro") backToMenu();
     else if (a === "pause" && G.screen === "game") G.paused = !G.paused;
     else if (a.startsWith("upgrade") && G.screen === "game" && !G.paused) buyUpgrade(Number(a.slice(7)));
@@ -624,8 +640,13 @@ export function update() {
     updateFog();
     playMusic("happymenu");
     const go = released("Enter", "Space") || padReleased(0, 9) || padReleased(0, 0);
-    if (G.screen === "menu" && savedProgress() && (released("KeyC") || padReleased(0, 3))) startGame(true);
-    else if (go) G.screen === "menu" ? startGame() : backToMenu();
+    if (G.screen === "menu") {
+      const saved = savedProgress();
+      if (saved && (go || released("KeyC") || padReleased(0, 3))) startGame(true); // Enter resumes when there is a save
+      else if (saved && released("KeyN")) startGame();
+      else if (!saved && go) startGame();
+      else if (G.runs.length && released("KeyH")) G.screen = "scores";
+    } else if (go) backToMenu();
     fx.emberFx();
     if (rand() < 0.05) addBlood({ x: view.x0 + rand() * view.w, y: view.y0 + rand() * view.h }, "blood", 5000);
   } else {

@@ -103,6 +103,14 @@ const server = http.createServer((req, res) => {
     await s(() => window.__zc.tick(1));
     if ((await s(() => window.__zc.G.screen)) !== "menu") fail("Escape did not return to menu");
 
+    // High scores screen: H opens it (there is a recorded run by now), Escape closes it.
+    await page.keyboard.press("KeyH");
+    await s(() => window.__zc.tick(2));
+    if ((await s(() => window.__zc.G.screen)) !== "scores") fail("H did not open the high scores");
+    await page.keyboard.press("Escape");
+    await s(() => window.__zc.tick(2));
+    if ((await s(() => window.__zc.G.screen)) !== "menu") fail("Escape did not leave the high scores");
+
     // Saved progress: C continues from the saved level with its score and upgrades.
     await s(() => localStorage.setItem("zc_progress", JSON.stringify({ level: 3, score: 55, points: 4, up: [2, 1, 1], lives: [4, 3, 2, 1] })));
     await page.keyboard.press("KeyC");

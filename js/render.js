@@ -3,7 +3,7 @@
 // visible area (see view.js) to the whole canvas. UI anchors to view.l/r/t/b (inside safe areas).
 import { W, H, DEG, FONT, SMALL_FONT, BIG_FONT, SCALE, clamp01, half } from "./config.js";
 import { img, tinted } from "./assets.js";
-import { G, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, CONTINUE_BUTTON, savedProgress } from "./game.js";
+import { G, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, menuButtons, savedProgress } from "./game.js";
 import { isMuted } from "./audio.js";
 import { touch, STICK_RADIUS, isTouchUI } from "./touch.js";
 import { pad } from "./input.js";
@@ -104,7 +104,9 @@ function drawMenu() {
   drawGrowingCreature(img.chicken);
   const pulse = 1.8 * (1 + 0.02 * Math.sin(G.now / 400));
   drawTitle(W / 2, 130, pulse, 1, Infinity, true);
-  if (isTouchUI()) {
+  if (savedProgress()) {
+    text("WELCOME BACK!", W / 2, 250, "#ffe0a0", { font: `56px ${FONT}`, align: "center" });
+  } else if (isTouchUI()) {
     text("TAP ANYWHERE TO BEGIN!", W / 2, 245, "#ffe0a0", { font: `56px ${FONT}`, align: "center" });
   } else {
     centred(img.t_pressenter, W / 2, 290, 0.9);
@@ -119,7 +121,7 @@ function drawMenu() {
     : ["HOW TO PLAY (KEYBOARD)",
       "Drive: ARROW KEYS or W A S D      Fire: SPACE      Turn turret: N / M or Q / E",
       "Upgrades: 1 Kinetic, 2 Power, 3 Tactics (once you have the points)",
-      "Pause: P      Mute: X      Menu: ESC      C: continue saved game      Every 5th level has a BOSS!",
+      "Pause: P      Mute: X      Menu: ESC      Every 5th level has a BOSS!",
       pad(0) ? "Gamepad: left stick drive, right stick aim, RT fire, X / Y / B upgrades, START pause" : null,
       goal].filter(Boolean);
   controlsPanel(lines, 365);
@@ -128,17 +130,43 @@ function drawMenu() {
     text("Tip: Share > Add to Home Screen hides Safari's bars (full screen)", W / 2, view.b - 70, "#ffe0a0", { align: "center" });
   }
   const saved = savedProgress();
-  if (saved) {
-    const b = CONTINUE_BUTTON;
-    roundRect(b.x, b.y, b.w, b.h, 14, "rgba(255,140,30,0.85)", "white");
-    const label = `CONTINUE  (level ${saved.level + 1}, score ${saved.score})`;
-    text(label, b.x + b.w / 2, b.y + 14, "white", { font: `28px ${FONT}`, align: "center" });
-    if (!isTouchUI()) text("press C", b.x + b.w - 14, b.y + b.h - 22, "rgba(255,255,255,0.8)", { align: "right", font: `16px ${FONT}`, shadow: false });
+  for (const b of menuButtons()) {
+    const main = b.action === "continue" || (b.action === "new" && !saved);
+    roundRect(b.x, b.y, b.w, b.h, 14, main ? "rgba(255,140,30,0.88)" : "rgba(30,30,40,0.8)", "white");
+    const label = b.action === "continue" ? `CONTINUE  (LEVEL ${saved.level + 1})` : b.label;
+    text(label, b.x + b.w / 2, b.y + (isTouchUI() ? 16 : 10), "white", { font: `${b.action === "continue" ? 22 : 26}px ${FONT}`, align: "center" });
+    if (!isTouchUI()) text(`press ${b.key}`, b.x + b.w / 2, b.y + 40, "rgba(255,255,255,0.75)", { align: "center", font: `15px ${FONT}`, shadow: false });
   }
   if (G.best.score > 0) text(`Best: ${G.best.score}  (level ${G.best.level})`, W / 2, 335, "#ffe0a0", { align: "center", font: `26px ${FONT}` });
   const when = new Date(VERSION.time).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   text(`v${VERSION.build} (after ${VERSION.base})  ${when}`, view.l + 14, view.b - 24, "rgba(255,255,255,0.45)", { font: `14px ${FONT}`, shadow: false });
   text("Coding: Ben Selby, Sound Effects: Tareq + Owen, Textures: Owen", W / 2, view.b - 34, "#ff6060", { align: "center" });
+}
+
+// High scores: the best run in detail, then the top few.
+function drawScores() {
+  const best = G.runs[0];
+  const date = (d) => (d ? new Date(d).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "-");
+  text("HIGH SCORES", W / 2, 40, "#ffd040", { font: `bold 64px ${FONT}`, align: "center", stroke: "rgba(60,30,0,0.9)" });
+  if (!best) return;
+  roundRect(W / 2 - 430, 130, 860, 210, 18, "rgba(0,0,0,0.65)", "rgba(255,190,90,0.7)");
+  text("BEST RUN", W / 2, 142, "#ffc864", { font: `22px ${FONT}`, align: "center" });
+  text(String(best.score), W / 2, 168, "#ffffff", { font: `bold 80px ${FONT}`, align: "center", stroke: "rgba(40,20,0,0.8)" });
+  const stats = [["LEVEL REACHED", best.level], ["ZOMBIES SQUASHED", best.kills ?? "-"], ["DATE", date(best.date)]];
+  stats.forEach(([label, v], i) => {
+    const cx = W / 2 - 280 + i * 280;
+    text(String(v), cx, 262, "#ffd040", { font: `bold 30px ${FONT}`, align: "center" });
+    text(label, cx, 300, "#dfe8ff", { font: `15px ${FONT}`, align: "center", shadow: false });
+  });
+  roundRect(W / 2 - 430, 360, 860, 250, 18, "rgba(0,0,0,0.55)", "rgba(255,255,255,0.25)");
+  const xs = [W / 2 - 380, W / 2 - 280, W / 2 - 150, W / 2 - 50, W / 2 + 90, W / 2 + 300];
+  ["RANK", "SCORE", "LEVEL", "KILLS", "KINETIC / POWER / TACTICS", "DATE"].forEach((h, i) => text(h, xs[i], 372, "#9fb0d0", { font: `15px ${FONT}`, align: "center", shadow: false }));
+  G.runs.forEach((r, i) => {
+    const y = 402 + i * 40, c = i === 0 ? "#ffd040" : "#ffffff";
+    [`${i + 1}`, r.score, r.level, r.kills ?? "-", r.up ? r.up.join(" / ") : "-", date(r.date)]
+      .forEach((v, k) => text(String(v), xs[k], y, c, { font: `24px ${FONT}`, align: "center" }));
+  });
+  text(`${isTouchUI() ? "Tap anywhere" : "Press ENTER or ESC"} to go back`, W / 2, view.b - 50, "white", { align: "center", font: `24px ${FONT}` });
 }
 
 function drawOver() {
@@ -552,7 +580,7 @@ export function render(splash) {
     drawBlood();
     drawFog(0.6); // behind the text so it stays sharp
     rfx.drawGlows();
-    G.screen === "menu" ? drawMenu() : drawOver();
+    G.screen === "menu" ? drawMenu() : G.screen === "scores" ? drawScores() : drawOver();
     rfx.drawVignette();
     rfx.drawLightning();
   }
