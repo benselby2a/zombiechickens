@@ -327,7 +327,7 @@ export function buttons() {
     list.push({ action: "volup", label: "+", x: bx + 230, y: y + 206, w: 70, h: 56, pm: true });
   }
   else {
-    for (let i = 0; i < 3; i++) list.push({ action: `upgrade${i}`, x: view.l + 14, y: view.t + 176 + i * 64, w: 310, h: 54 });
+    for (let i = 0; i < 3; i++) list.push({ action: `upgrade${i}`, x: view.l + 14, y: view.t + 176 + i * 64, w: 250, h: 54 });
   }
   return list;
 }

@@ -679,7 +679,7 @@ function drawButtons() {
       ctx.save();
       ctx.globalAlpha = ok ? 1 : 0.45;
       roundRect(b.x, b.y, b.w, b.h, 12, ok ? "rgba(255,140,30,0.85)" : "rgba(0,0,0,0.5)", "white");
-      text(label, b.x + b.w / 2, b.y + b.h / 2 + 1, "white", { font: `22px ${FONT}`, align: "center", baseline: "middle" });
+      text(label, b.x + b.w / 2 + (isTouchUI() ? 0 : 10), b.y + b.h / 2 + 1, "white", { font: `20px ${FONT}`, align: "center", baseline: "middle" });
       if (ok && !isTouchUI()) drawKeyHint(b, i + 1);
       ctx.restore();
     }
@@ -687,7 +687,7 @@ function drawButtons() {
 }
 
 function drawKeyHint(b, n) { // the number key that buys this upgrade
-  text(String(n), b.x + b.w - 20, b.y + b.h / 2 + 1, "#ffe060", { font: `bold 22px ${FONT}`, align: "center", shadow: false, baseline: "middle" });
+  text(String(n), b.x + 20, b.y + b.h / 2 + 1, "#ffe060", { font: `bold 22px ${FONT}`, align: "center", shadow: false, baseline: "middle" });
 }
 
 function iconButton(b, draw) {
