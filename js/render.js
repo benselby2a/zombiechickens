@@ -524,6 +524,17 @@ function drawField() {
   rfx.drawShadows();
 
   for (const e of G.egen.enemies) if (e && e.alive) drawEnemy(e);
+  const last = rfx.lastEnemy(); // the last chicken left: a pulsing ring under the spotlight
+  if (last) {
+    const k = 0.5 + 0.5 * Math.sin(G.now / 180);
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,240,170,${0.5 + 0.4 * k})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(last.pos.x, last.pos.y, 44 + 8 * k, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   // crates bob and glow so they stand out
   const t = G.now / 200;

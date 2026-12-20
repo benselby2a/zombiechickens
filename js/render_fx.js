@@ -188,6 +188,14 @@ const LM_SCALE = 0.25; // the light map is rendered small; upscaling makes it so
 const LM_MARGIN = 40; // covers the screen-shake overshoot
 let lm = null;
 
+// The one enemy left in the level (nothing more to spawn), or null.
+export function lastEnemy() {
+  const lvl = G.levels[G.currentlevel];
+  if (G.screen !== "game" || !lvl || lvl.maxenemy - lvl.kills > 1) return null;
+  const alive = G.egen.enemies.filter((e) => e && e.alive);
+  return alive.length === 1 ? alive[0] : null;
+}
+
 function sceneLights() {
   const out = [];
   const p = G.player;
@@ -196,6 +204,8 @@ function sceneLights() {
   for (const h of G.hutches) if (h.alive) out.push({ x: h.pos.x - 4, y: h.pos.y + 8, r: 100 + (h.hit > 0 ? 40 : 0), k: 0.8, color: "255,190,110" });
   for (const c of G.crates) if (c.visible) out.push({ x: c.pos.x, y: c.pos.y, r: 90, k: 0.75, color: "255,225,120" });
   for (const e of G.egen.enemies) if (e && e.alive && e.boss) out.push({ x: e.pos.x, y: e.pos.y, r: 130, k: 0.5, color: "255,60,40" });
+  const last = lastEnemy();
+  if (last) out.push({ x: last.pos.x, y: last.pos.y, r: 200 + 25 * Math.sin(G.now / 180), k: 1, color: "255,250,215" }); // spotlight on the last chicken
   for (const l of FX.lights) out.push({ x: l.x, y: l.y, r: l.r, k: l.k * (1 - l.age / l.life), color: l.color });
   return out;
 }
