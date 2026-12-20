@@ -157,13 +157,12 @@ function drawTopScoreToast() {
   loadBoard();
   const top = board.rows[0];
   if (!top) return;
-  const t = (now - toastT0) / 1000 - 1.5;
-  if (t < 0 || t > 7) return;
-  const k = Math.min(t / 0.5, (7 - t) / 0.5, 1); // fade and slide in and out
-  const w = 360, h = 70, x = Math.min(view.r - w - 20, W - w - 40) + (1 - k) * 40, y = 290;
+  const t = (now - toastT0) / 1000 - 1.5; // 0.5 s down, 3 s hold, 0.5 s back up
+  if (t < 0 || t > 4) return;
+  const k = Math.min(t / 0.5, (4 - t) / 0.5, 1), e = k * k * (3 - 2 * k);
+  const w = 360, h = 70, x = W / 2 - w / 2, y = view.t + 12 - (1 - e) * (h + 30);
   ctx.save();
-  ctx.globalAlpha = Math.max(0, k);
-  roundRect(x, y, w, h, 12, "rgba(20,24,36,0.88)", "rgba(255,208,64,0.9)");
+  roundRect(x, y, w, h, 12, "rgba(20,24,36,0.9)", "rgba(255,208,64,0.9)");
   text("HIGHEST SCORE", x + 16, y + 8, "#ffd040", { font: `bold 16px ${FONT}` });
   text(`${top.score}  ·  ${top.name}`, x + 16, y + 30, "#ffffff", { font: `bold 30px ${FONT}` });
   ctx.restore();
