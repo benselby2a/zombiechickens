@@ -110,15 +110,15 @@ const PAINT = {
   "AUTUMN EVENING"(c, r) {
     const cols = ["#c4541c", "#d98a1f", "#a63a14", "#e0b03a", "#7a3a14"];
     along(r, (x, y, side) => { if (r() > 0.4) leafPile(c, x, y, 40 + r() * 30, cols, r); else tuft(c, x, y, 28, "#7d6a2a", r); }, 80);
-    branch(c, view.x0 - 10, view.y0 - 6, 120, 0.55, 5, "#3a2412", r, cols);
-    branch(c, view.x1 + 10, view.y0 - 6, 120, Math.PI - 0.55, 5, "#3a2412", r, cols);
+    branch(c, view.x0 - 10, view.y0 - 6, 100, 0.55, 5, "#3a2412", r, cols);
+    branch(c, view.x1 + 10, view.y0 - 6, 100, Math.PI - 0.55, 5, "#3a2412", r, cols);
   },
   "MISTY NIGHT"(c, r) {
-    const col = "#1b2030";
-    branch(c, view.x0 + 20, view.y1 + 6, 150, -1.2, 6, col, r, null);
-    branch(c, view.x1 - 24, view.y1 + 6, 140, -Math.PI + 1.15, 6, col, r, null);
-    branch(c, view.x0 + 10, view.y0 + 150, 100, 0.2, 5, col, r, null);
-    branch(c, view.x1 - 10, view.y0 + 130, 100, Math.PI - 0.2, 5, col, r, null);
+    const col = "#252c40";
+    branch(c, view.x0 + 20, view.y1 + 6, 110, -1.2, 6, col, r, null);
+    branch(c, view.x1 - 24, view.y1 + 6, 105, -Math.PI + 1.15, 6, col, r, null);
+    branch(c, view.x0 - 6, view.y0 + 150, 80, 0.2, 5, col, r, null);
+    branch(c, view.x1 + 6, view.y0 + 130, 80, Math.PI - 0.2, 5, col, r, null);
     along(r, (x, y) => tuft(c, x, y, 24, "#2a3a3a", r), 90);
     const g = c.createLinearGradient(0, view.y1 - 110, 0, view.y1); // low mist along the bottom
     g.addColorStop(0, "rgba(190,205,225,0)"); g.addColorStop(1, "rgba(190,205,225,0.28)");
@@ -133,7 +133,7 @@ const PAINT = {
   },
   "BLOOD MOON"(c, r) {
     const col = "#1a0608";
-    for (const [x, y, a] of [[view.x0, view.y0, 0.7], [view.x1, view.y0, Math.PI - 0.7], [view.x0, view.y1, -0.7], [view.x1, view.y1, -Math.PI + 0.7]]) branch(c, x, y, 130, a, 6, col, r, null);
+    for (const [x, y, a] of [[view.x0, view.y0, 0.7], [view.x1, view.y0, Math.PI - 0.7], [view.x0, view.y1, -0.7], [view.x1, view.y1, -Math.PI + 0.7]]) branch(c, x, y, 100, a, 6, col, r, null);
     along(r, (x, y) => { c.fillStyle = "rgba(120,10,14,0.5)"; c.beginPath(); c.ellipse(x, y, 20 + r() * 26, 7 + r() * 6, 0, 0, Math.PI * 2); c.fill(); }, 120);
   },
 };
@@ -150,6 +150,18 @@ export function drawEdgeDecor(ctx) {
     const c = cv.getContext("2d");
     c.translate(-view.x0, -view.y0);
     paint(c, rng(name.length * 7919 + Math.round(view.w)));
+    // keep it all near the screen edge: fade everything out beyond a band around the border (the fence stays clear)
+    const m = document.createElement("canvas");
+    m.width = cv.width; m.height = cv.height;
+    const mc = m.getContext("2d");
+    mc.fillStyle = "#000";
+    mc.fillRect(0, 0, m.width, m.height);
+    mc.globalCompositeOperation = "destination-out";
+    mc.filter = "blur(14px)";
+    mc.fillRect(105 * k, 85 * k, m.width - 210 * k, m.height - 170 * k);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = "destination-in";
+    c.drawImage(m, 0, 0);
     cache = { key, canvas: cv };
   }
   ctx.drawImage(cache.canvas, view.x0, view.y0, view.w, view.h);
