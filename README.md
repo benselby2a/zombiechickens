@@ -20,4 +20,4 @@ npm run check        # unit + smoke tests (~2 s)
 ```
 The smoke test needs Playwright with Chromium (`npm i -D playwright && npx playwright install chromium`). See `CLAUDE.md` for the code layout.
 
-Credits: coding by Ben Selby, sound effects by Tareq and Owen, textures by Owen.
+Credits: coding by Ben Selby, sound effects by Tareq, Owen and Louise, textures by Owen.

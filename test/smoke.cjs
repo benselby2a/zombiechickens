@@ -207,7 +207,7 @@ const server = http.createServer((req, res) => {
     await tp.touchscreen.tap(500, 400);
     await tp.evaluate(() => window.__zc.tick(2));
     if ((await tp.evaluate(() => window.__zc.G.screen)) !== "menu") fail("tap did not skip the intro");
-    await tp.touchscreen.tap(500, 400);
+    await tp.touchscreen.tap(200, 300);
     await tp.evaluate(() => window.__zc.tick(200));
     if ((await tp.evaluate(() => window.__zc.G.screen)) !== "game") fail("tap did not start the game");
     const moved = await tp.evaluate(() => {

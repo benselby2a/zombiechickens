@@ -3,7 +3,7 @@
 // visible area (see view.js) to the whole canvas. UI anchors to view.l/r/t/b (inside safe areas).
 import { W, H, DEG, FONT, SMALL_FONT, BIG_FONT, SCALE, clamp01, half } from "./config.js";
 import { img, tinted } from "./assets.js";
-import { G, TOP_TOAST_MS, overButtons, overReady, scoreTabs, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, menuButtons, savedProgress } from "./game.js";
+import { G, overButtons, overReady, scoreTabs, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, menuButtons, savedProgress } from "./game.js";
 import { isMuted, getVolume } from "./audio.js";
 import { touch, STICK_RADIUS, isTouchUI } from "./touch.js";
 import { view } from "./view.js";
@@ -11,7 +11,7 @@ import { FX } from "./fx.js";
 import { canFullscreen, isFullscreen } from "./fullscreen.js";
 import * as rfx from "./render_fx.js";
 import { comboMultiplier } from "./entities.js";
-import { enabled as onlineEnabled, boards, playerName } from "./online.js";
+import { enabled as onlineEnabled, board, playerName } from "./online.js";
 import { ACHIEVEMENTS } from "./goals.js";
 import { themeFor } from "./themes.js";
 import { VERSION } from "./version.js";
@@ -128,14 +128,13 @@ function drawMenu() {
     drawChoice(b, main, b.action === "continue" ? `CONTINUE · LEVEL ${saved.level + 1}` : b.label, b.action === "continue" ? 24 : 28);
   }
   controlsStrip();
-  drawTopToast();
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   if (isTouchUI() && !standalone) {
     text("Tip: Share > Add to Home Screen hides Safari's bars", W / 2, 662, "rgba(255,224,160,0.8)", { align: "center", font: `16px ${FONT}`, shadow: false });
   }
   const when = new Date(VERSION.time).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   text(`v${VERSION.build} (after ${VERSION.base})  ${when}`, view.l + 14, view.b - 24, "rgba(255,255,255,0.45)", { font: `14px ${FONT}`, shadow: false });
-  text("Coding: Ben Selby, Sound Effects: Tareq + Owen, Textures: Owen", W / 2, view.b - 34, "#ff6060", { align: "center" });
+  text("Coding: Ben Selby, Sound Effects: Tareq, Owen + Louise, Textures: Owen", W / 2, view.b - 34, "#ff6060", { align: "center" });
 }
 
 // The menu sits in the game's own world: the dusk field with its hutches, an idling tank and
@@ -191,12 +190,12 @@ function drawMenuStage() {
 }
 
 // High scores: the best run in detail, then the top few.
-const TAB_NAMES = { local: "MINE", daily: "TODAY", global: "GLOBAL", goals: "GOALS" };
+const TAB_NAMES = { local: "MINE", global: "GLOBAL", goals: "GOALS" };
 
 function drawScores() {
-  text("HIGH SCORES", W / 2, 34, "#ffd040", { font: `bold 60px ${FONT}`, align: "center", stroke: "rgba(60,30,0,0.9)" });
+  text("HIGH SCORES", W / 2, 20, "#ffd040", { font: `bold 60px ${FONT}`, align: "center", stroke: "rgba(60,30,0,0.9)" });
   for (const b of buttons().filter((x) => x.tab)) drawTab(b, TAB_NAMES[b.tab], b.tab === G.scoresTab);
-  if (G.scoresTab === "global" || G.scoresTab === "daily") drawBoard(G.scoresTab);
+  if (G.scoresTab === "global") drawBoard();
   else if (G.scoresTab === "goals") drawGoals();
   else drawLocal();
   for (const b of buttons().filter((x) => x.action === "menu")) drawChoice(b, false, b.label, 26);
@@ -205,10 +204,10 @@ function drawScores() {
 // Achievements: unlocked ones glow, locked ones show what to do.
 function drawGoals() {
   const done = ACHIEVEMENTS.filter((a) => G.ach[a.id]).length;
-  text(`${done} of ${ACHIEVEMENTS.length} unlocked`, W / 2, 158, "#ffe08a", { font: `24px ${FONT}`, align: "center" });
+  text(`${done} of ${ACHIEVEMENTS.length} unlocked`, W / 2, 180, "#ffe08a", { font: `24px ${FONT}`, align: "center" });
   ACHIEVEMENTS.forEach((a, i) => {
     const col = i % 2, row = Math.floor(i / 2);
-    const x = W / 2 - 430 + col * 440, y = 200 + row * 84, w = 420, h = 74;
+    const x = W / 2 - 430 + col * 440, y = 212 + row * 80, w = 420, h = 70;
     const got = !!G.ach[a.id];
     roundRect(x, y, w, h, 14, got ? "rgba(70,55,10,0.8)" : "rgba(0,0,0,0.55)", got ? "#ffd040" : "rgba(255,255,255,0.25)");
     ctx.beginPath();
@@ -225,7 +224,7 @@ const date = (d) => (d ? new Date(d).toLocaleDateString([], { day: "numeric", mo
 
 function drawLocal() {
   ctx.save();
-  ctx.translate(0, 34); // below the tabs
+  ctx.translate(0, 56); // below the tabs
   drawLocalRuns();
   ctx.restore();
 }
@@ -257,12 +256,11 @@ function drawLocalRuns() {
   });
 }
 
-// Everyone's best scores from the shared leaderboard: all-time normal runs, or today's daily run.
-function drawBoard(kind) {
-  const board = boards[kind];
+// Everyone's best scores from the shared leaderboard: all-time.
+function drawBoard() {
   ctx.save();
-  ctx.translate(0, 34); // below the tabs
-  drawBoardRows(board, kind);
+  ctx.translate(0, 56); // below the tabs
+  drawBoardRows();
   ctx.restore();
   const b = buttons().find((x) => x.action === "changename");
   if (b) {
@@ -271,10 +269,10 @@ function drawBoard(kind) {
   }
 }
 
-function drawBoardRows(board, kind) {
+function drawBoardRows() {
   roundRect(W / 2 - 430, 118, 860, 500, 18, "rgba(0,0,0,0.6)", "rgba(255,255,255,0.25)");
   const msg = board.state === "error" ? "Couldn't reach the leaderboard. Try again in a moment."
-    : board.state !== "ok" ? "Loading..." : !board.rows.length ? kind === "daily" ? "No scores today yet: be the first!" : "No scores yet: be the first!" : null;
+    : board.state !== "ok" ? "Loading..." : !board.rows.length ? "No scores yet: be the first!" : null;
   if (msg) {
     text(msg, W / 2, 340, "#dfe8ff", { font: `28px ${FONT}`, align: "center" });
   } else {
@@ -319,7 +317,6 @@ function drawOver() {
     text(String(v), cx, 306, i === 2 ? G.player.css : "#ffd040", { font: `bold 78px ${FONT}`, align: "center", stroke: "rgba(40,20,0,0.8)" });
     text(label, cx, 410, "#dfe8ff", { font: `20px ${FONT}`, align: "center", shadow: false });
   });
-  if (G.daily) text(`DAILY RUN  ${G.daily}`, W / 2, 226, "#ffc864", { font: `bold 22px ${FONT}`, align: "center", shadow: false });
   text(G.newBest ? "NEW BEST SCORE!" : `Best: ${G.best.score}  (level ${G.best.level})`, W / 2, 484, G.newBest ? "#ffe060" : "#ffe0a0", { align: "center", font: `bold 34px ${FONT}` });
   ctx.save();
   ctx.globalAlpha = overReady() ? 1 : 0.35; // not usable for a moment after the game ends
@@ -453,19 +450,6 @@ function drawToast() {
   text("ACHIEVEMENT UNLOCKED", x + 18, y + 8, "#ffd040", { font: `bold 15px ${FONT}`, shadow: false });
   text(a.name, x + 18, y + 28, "#ffffff", { font: `bold 26px ${FONT}`, shadow: false });
   text(a.desc, x + 18, y + 58, "#dfe8ff", { font: `14px ${FONT}`, shadow: false });
-}
-
-// Menu toast: today's best score online and who set it.
-function drawTopToast() {
-  const t = G.topToast;
-  if (!t) return;
-  const age = G.now - t.start, left = TOP_TOAST_MS - age;
-  const slide = 1 - Math.pow(1 - clamp01(Math.min(age, left) / 350), 3);
-  const w = 380, h = 78, x = view.r - w - 14 + (1 - slide) * (w + 30), y = view.t + 76;
-  roundRect(x, y, w, h, 14, "rgba(40,32,6,0.95)", "#ffd040");
-  text("TODAY'S BEST SCORE", x + 18, y + 8, "#ffd040", { font: `bold 15px ${FONT}`, shadow: false });
-  text(String(t.score), x + 18, y + 28, "#ffffff", { font: `bold 30px ${FONT}`, shadow: false });
-  text(`by ${t.name}`, x + 18 + 14 + String(t.score).length * 19, y + 38, "#dfe8ff", { font: `20px ${FONT}`, shadow: false });
 }
 
 // Banner after the last enemy of a level is gone.
@@ -798,8 +782,7 @@ export function render(splash) {
     drawLevelBar();
     drawBossBar();
     drawToast();
-    if (G.daily) text(`DAILY RUN  ${G.daily}`, W / 2, view.t + 54, "#ffc864", { font: `bold 15px ${FONT}`, align: "center", shadow: false });
-    drawSurgeWarning();
+      drawSurgeWarning();
     drawCombo();
     drawOverlay();
     drawLevelClear();

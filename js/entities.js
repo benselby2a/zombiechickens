@@ -1,6 +1,6 @@
 // Game objects and their rules (Tank.cs, EnemyGen.cs, Structs.cs). Pure logic, no DOM:
 // textures are referenced by image key (see assets.js) so this module runs in Node tests.
-import { W, H, SCALE, DEG, rand, randInt, srand, srandInt, half } from "./config.js";
+import { W, H, SCALE, DEG, rand, randInt, half } from "./config.js";
 import { view } from "./view.js";
 
 export const COST = [0, 10, 20, 40, 80, 160, 320, 640, 1000];
@@ -256,9 +256,9 @@ export class EnemyGen {
   // Enemies appear just outside a random corner of the original 1280x720 field (not the far edge
   // of a wide window) and fade in as they walk across it in a straight line.
   makeEnemy(boss = false, tier = 0, corner = null) {
-    const v = srandInt(100);
+    const v = randInt(100);
     const type = boss ? BOSS_TYPE : enemyType(this.levelIndex, v);
-    const n = srand();
+    const n = rand();
     const out = 30;
     let x = -out, y = -out, angle = 100;
     const c = corner ?? (n <= 0.25 ? 1 : n <= 0.5 ? 2 : n <= 0.75 ? 3 : 0); // 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left
@@ -267,9 +267,7 @@ export class EnemyGen {
     else if (c === 3) { x = -out; y = H + out; angle = 30; }
     return this.build(type, boss, tier, x, y, angle);
   }
-  // r: the random source (the spawn stream, or plain Math.random for chicks that burst from a splitter,
-  // which depend on how you play and so must not disturb the seeded sequence).
-  build(type, boss, tier, x, y, angle, r = srand) {
+    build(type, boss, tier, x, y, angle, r = rand) {
     const ri = (n) => Math.floor(r() * n);
     const lives = boss ? bossLives(tier) : type.lives;
     return {

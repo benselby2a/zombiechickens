@@ -3,7 +3,7 @@
 
 // stats: { level (highest reached), bossKills, fastBoss (a boss killed in under 20 s), cleanStreak
 // (levels in a row with no hutch hit), maxCombo, cardKinds (different card types ever bought),
-// lifeKills, dailyDone }
+// lifeKills }
 export const ACHIEVEMENTS = [
   { id: "lvl5", name: "GETTING STARTED", desc: "Reach level 5", test: (s) => s.level >= 5 },
   { id: "lvl10", name: "SEASONED", desc: "Reach level 10", test: (s) => s.level >= 10 },
@@ -14,10 +14,9 @@ export const ACHIEVEMENTS = [
   { id: "combo", name: "COMBO KING", desc: "Reach a 30 kill combo (x4 score)", test: (s) => s.maxCombo >= 30 },
   { id: "cards", name: "ARMOURY", desc: "Buy Kinetic, Power and Tactics upgrades", test: (s) => s.cardKinds >= 3 },
   { id: "kills", name: "EXTERMINATOR", desc: "Squash 500 zombies in total", test: (s) => s.lifeKills >= 500 },
-  { id: "daily", name: "DAILY DRIVER", desc: "Finish a daily run", test: (s) => s.dailyDone },
 ];
 
-export const emptyStats = () => ({ level: 0, bossKills: 0, fastBoss: false, cleanStreak: 0, maxCombo: 0, cardKinds: 0, lifeKills: 0, dailyDone: false });
+export const emptyStats = () => ({ level: 0, bossKills: 0, fastBoss: false, cleanStreak: 0, maxCombo: 0, cardKinds: 0, lifeKills: 0 });
 
 // Ids that the stats now earn and `unlocked` (an object id -> time) does not have yet.
 export const newlyUnlocked = (unlocked, stats) => ACHIEVEMENTS.filter((a) => !unlocked[a.id] && a.test(stats)).map((a) => a.id);

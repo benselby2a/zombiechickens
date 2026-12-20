@@ -56,17 +56,17 @@ function maxKills(level) {
   for (let i = 0; i < level; i++) n += LEVELS[Math.min(i, LEVELS.length - 1)][0];
   return Math.ceil(n * 1.6) + 30;
 }
-var MAX_LEVEL = 300, maxScore = (kills) => kills * 24 + 600, dayKey = (ms) => new Date(ms).toISOString().slice(0, 10), isDayKey = (s) => typeof s == "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+var MAX_LEVEL = 300, maxScore = (kills) => kills * 24 + 600;
 function validEntry(e) {
   if (!e || typeof e != "object") return null;
   let name = cleanName(e.name);
   if (name.length < 1 || isRude(name)) return null;
   let { score, level, kills } = e;
-  return ![score, level, kills].every(Number.isInteger) || level < 1 || level > MAX_LEVEL || kills < 0 || kills > maxKills(level) || score < 1 || score > maxScore(kills) ? null : e.day !== void 0 && e.day !== null ? isDayKey(e.day) ? { name, score, level, kills, day: e.day } : null : { name, score, level, kills };
+  return ![score, level, kills].every(Number.isInteger) || level < 1 || level > MAX_LEVEL || kills < 0 || kills > maxKills(level) || score < 1 || score > maxScore(kills) ? null : { name, score, level, kills };
 }
 
 // worker/handler.js
-var WORKER_VERSION = "4", WINDOW_MS = 1e4, HOURLY_MAX = 60, json = (data, status, headers) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", ...headers } });
+var WORKER_VERSION = "5", WINDOW_MS = 1e4, HOURLY_MAX = 60, json = (data, status, headers) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", ...headers } });
 async function hashIp(ip, salt) {
   let buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}|${ip}`));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -92,11 +92,9 @@ async function handle(request, env, now = Date.now()) {
   }
   if (url.pathname !== "/scores") return json({ error: "not found" }, 404, headers);
   if (request.method === "GET") {
-    let limit = Math.min(50, Math.max(1, parseInt(url.searchParams.get("limit") || "20", 10) || 20)), dayParam = url.searchParams.get("day");
-    if (dayParam !== null && !isDayKey(dayParam)) return json({ error: "bad day" }, 400, headers);
-    let { results } = await env.DB.prepare(
-      "SELECT name, MAX(score) AS score, level, kills, ts FROM scores WHERE day IS ? GROUP BY name_key ORDER BY score DESC LIMIT ?"
-    ).bind(dayParam, limit).all();
+    let limit = Math.min(50, Math.max(1, parseInt(url.searchParams.get("limit") || "20", 10) || 20)), { results } = await env.DB.prepare(
+      "SELECT name, MAX(score) AS score, level, kills, ts FROM scores WHERE day IS NULL GROUP BY name_key ORDER BY score DESC LIMIT ?"
+    ).bind(limit).all();
     return json(results, 200, headers);
   }
   if (request.method === "POST") {
@@ -111,15 +109,14 @@ async function handle(request, env, now = Date.now()) {
     }
     let entry = validEntry(data);
     if (!entry) return json({ error: "rejected" }, 422, headers);
-    if (entry.day && entry.day !== dayKey(now) && entry.day !== dayKey(now - 864e5)) return json({ error: "wrong day" }, 422, headers);
-    let day = entry.day ?? null, ip = await hashIp(request.headers.get("CF-Connecting-IP") || "unknown", env.SALT || "zc"), recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM scores WHERE ip = ? AND ts > ?").bind(ip, now - WINDOW_MS).first(), hour = await env.DB.prepare("SELECT COUNT(*) AS n FROM scores WHERE ip = ? AND ts > ?").bind(ip, now - 36e5).first();
+    let ip = await hashIp(request.headers.get("CF-Connecting-IP") || "unknown", env.SALT || "zc"), recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM scores WHERE ip = ? AND ts > ?").bind(ip, now - WINDOW_MS).first(), hour = await env.DB.prepare("SELECT COUNT(*) AS n FROM scores WHERE ip = ? AND ts > ?").bind(ip, now - 36e5).first();
     if (recent.n > 0 || hour.n >= HOURLY_MAX) return json({ error: "slow down" }, 429, headers);
     let device = validDevice(data.device) ? await hashIp(data.device, env.SALT || "zc") : "", key = entry.name.toLowerCase(), o = await ownerOf(env, key);
     if (o !== null && o !== device) return json({ error: "name taken", suggestion: await suggest(env, entry.name, device) }, 409, headers);
     if (o === null && device && (await env.DB.prepare("INSERT OR IGNORE INTO names (name_key, name, owner, ts) VALUES (?, ?, ?, ?)").bind(key, entry.name, device, now).run(), await ownerOf(env, key) !== device))
       return json({ error: "name taken", suggestion: await suggest(env, entry.name, device) }, 409, headers);
-    await env.DB.prepare("INSERT INTO scores (name, name_key, score, level, kills, ts, ip, day) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(entry.name, entry.name.toLowerCase(), entry.score, entry.level, entry.kills, now, ip, day).run();
-    let better = await env.DB.prepare("SELECT COUNT(*) AS n FROM (SELECT MAX(score) AS m FROM scores WHERE day IS ? GROUP BY name_key) WHERE m > ?").bind(day, entry.score).first();
+    await env.DB.prepare("INSERT INTO scores (name, name_key, score, level, kills, ts, ip) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(entry.name, entry.name.toLowerCase(), entry.score, entry.level, entry.kills, now, ip).run();
+    let better = await env.DB.prepare("SELECT COUNT(*) AS n FROM (SELECT MAX(score) AS m FROM scores WHERE day IS NULL GROUP BY name_key) WHERE m > ?").bind(entry.score).first();
     return json({ ok: !0, rank: better.n + 1 }, 200, headers);
   }
   return json({ error: "method not allowed" }, 405, headers);

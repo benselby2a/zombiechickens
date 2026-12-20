@@ -210,9 +210,10 @@ function sceneLights() {
   return out;
 }
 
+const BRIGHTEN = 0.6; // < 1 lifts the dusk: the darkness overlay is this fraction of its old strength
 export function drawLighting() {
   const th = G.theme;
-  const ambient = clamp(0.2 + 0.012 * (G.currentlevel + 1) + th.dark, 0.14, 0.5) * (1 - G.flashAmt);
+  const ambient = clamp(0.2 + 0.012 * (G.currentlevel + 1) + th.dark, 0.14, 0.5) * BRIGHTEN * (1 - G.flashAmt);
   const x0 = view.x0 - LM_MARGIN, y0 = view.y0 - LM_MARGIN;
   const w = view.w + LM_MARGIN * 2, h = view.h + LM_MARGIN * 2;
   const lw = Math.ceil(w * LM_SCALE), lh = Math.ceil(h * LM_SCALE);

@@ -1,15 +1,14 @@
 // The leaderboard API (runs on Cloudflare Workers with a D1 database bound as env.DB).
 //   GET  /scores?limit=20            ->  [{ name, score, level, kills, ts }]  best score per name, highest first
-//   GET  /scores?day=2026-12-20      ->  the same for that day's daily run
-//   POST /scores                     ->  { ok, rank }   body { name, score, level, kills[, day][, device] }
+//   POST /scores                     ->  { ok, rank }   body { name, score, level, kills[, device] }
 //   GET  /names?name=ben&device=ID   ->  { ok: true } or { ok: false, suggestion: "ben1" }  (is the name free for this device?)
 // A name belongs to the first device (random id kept in its localStorage) that posts a score under it;
 // other devices get 409 { error: "name taken", suggestion } and the game asks for another name.
 // Scores are checked with js/leaderboard.js (the game's own rules). Players are only identified by
 // the name they type, and each IP (stored hashed, only for rate limiting) can post once per 10 s.
-import { validEntry, isDayKey, dayKey, cleanName, NAME_MAX } from "../js/leaderboard.js";
+import { validEntry, cleanName, NAME_MAX } from "../js/leaderboard.js";
 
-export const WORKER_VERSION = "4"; // bump to see that a deploy happened: GET / shows it
+export const WORKER_VERSION = "5"; // bump to see that a deploy happened: GET / shows it
 const WINDOW_MS = 10_000;
 const HOURLY_MAX = 60;
 
@@ -58,11 +57,9 @@ export async function handle(request, env, now = Date.now()) {
 
   if (request.method === "GET") {
     const limit = Math.min(50, Math.max(1, parseInt(url.searchParams.get("limit") || "20", 10) || 20));
-    const dayParam = url.searchParams.get("day");
-    if (dayParam !== null && !isDayKey(dayParam)) return json({ error: "bad day" }, 400, headers);
     const { results } = await env.DB.prepare(
-      "SELECT name, MAX(score) AS score, level, kills, ts FROM scores WHERE day IS ? GROUP BY name_key ORDER BY score DESC LIMIT ?",
-    ).bind(dayParam, limit).all();
+      "SELECT name, MAX(score) AS score, level, kills, ts FROM scores WHERE day IS NULL GROUP BY name_key ORDER BY score DESC LIMIT ?",
+    ).bind(limit).all();
     return json(results, 200, headers);
   }
 
@@ -74,8 +71,6 @@ export async function handle(request, env, now = Date.now()) {
     try { data = JSON.parse(body); } catch (e) { return json({ error: "bad json" }, 400, headers); }
     const entry = validEntry(data);
     if (!entry) return json({ error: "rejected" }, 422, headers);
-    if (entry.day && entry.day !== dayKey(now) && entry.day !== dayKey(now - 86_400_000)) return json({ error: "wrong day" }, 422, headers); // today, or yesterday for a run that crossed midnight
-    const day = entry.day ?? null;
 
     const ip = await hashIp(request.headers.get("CF-Connecting-IP") || "unknown", env.SALT || "zc");
     const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM scores WHERE ip = ? AND ts > ?").bind(ip, now - WINDOW_MS).first();
@@ -91,9 +86,9 @@ export async function handle(request, env, now = Date.now()) {
       if ((await ownerOf(env, key)) !== device) return json({ error: "name taken", suggestion: await suggest(env, entry.name, device) }, 409, headers); // lost a race
     }
 
-    await env.DB.prepare("INSERT INTO scores (name, name_key, score, level, kills, ts, ip, day) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(entry.name, entry.name.toLowerCase(), entry.score, entry.level, entry.kills, now, ip, day).run();
-    const better = await env.DB.prepare("SELECT COUNT(*) AS n FROM (SELECT MAX(score) AS m FROM scores WHERE day IS ? GROUP BY name_key) WHERE m > ?").bind(day, entry.score).first();
+    await env.DB.prepare("INSERT INTO scores (name, name_key, score, level, kills, ts, ip) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .bind(entry.name, entry.name.toLowerCase(), entry.score, entry.level, entry.kills, now, ip).run();
+    const better = await env.DB.prepare("SELECT COUNT(*) AS n FROM (SELECT MAX(score) AS m FROM scores WHERE day IS NULL GROUP BY name_key) WHERE m > ?").bind(entry.score).first();
     return json({ ok: true, rank: better.n + 1 }, 200, headers);
   }
   return json({ error: "method not allowed" }, 405, headers);

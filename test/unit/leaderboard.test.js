@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { cleanName, isRude, validEntry, maxKills, dayKey } from "../../js/leaderboard.js";
+import { cleanName, isRude, validEntry, maxKills } from "../../js/leaderboard.js";
 import { handle } from "../../worker/handler.js";
 
 test("names are cleaned and rude ones caught", () => {
@@ -77,21 +77,6 @@ test("the single-file build for the dashboard (worker/dist/worker.js) serves the
   assert.deepEqual((await (await worker.fetch(req("GET"), env)).json()).map((r) => r.name), ["Dist"]);
 });
 
-test("daily runs have their own board and only accept today's date", async () => {
-  const env = fakeEnv();
-  const now = Date.parse("2026-12-20T15:00:00Z");
-  const post = (e, ip) => handle(req("POST", e, { "CF-Connecting-IP": ip }), env, now);
-  assert.equal(dayKey(now), "2026-12-20");
-  assert.equal((await post({ name: "Ann", score: 100, level: 4, kills: 30, day: "2026-12-20" }, "a")).status, 200);
-  assert.equal((await post({ name: "Bob", score: 500, level: 8, kills: 90 }, "b")).status, 200); // a normal run
-  assert.equal((await post({ name: "Cat", score: 50, level: 2, kills: 10, day: "2026-12-19" }, "c")).status, 200); // run that crossed midnight
-  assert.equal((await post({ name: "Dan", score: 50, level: 2, kills: 10, day: "2026-12-01" }, "d")).status, 422);
-  assert.equal((await post({ name: "Eve", score: 50, level: 2, kills: 10, day: "nope" }, "e")).status, 422);
-  const get = async (qs) => (await (await handle(new Request(`https://api.test/scores${qs}`, { headers: { Origin: "https://game.test" } }), env, now)).json()).map((r) => r.name);
-  assert.deepEqual(await get(""), ["Bob"]); // the global board has no daily runs
-  assert.deepEqual(await get("?day=2026-12-20"), ["Ann"]);
-  assert.equal((await handle(new Request("https://api.test/scores?day=bad", { headers: { Origin: "https://game.test" } }), env, now)).status, 400);
-});
 
 test("names belong to the first device that posts under them, and taken names get a suggestion", async () => {
   const env = fakeEnv();
