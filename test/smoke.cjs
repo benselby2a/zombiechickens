@@ -29,6 +29,7 @@ const server = http.createServer((req, res) => {
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     page.on("requestfailed", (r) => errors.push(`failed: ${r.url()}`));
+    await page.addInitScript(() => localStorage.setItem("zc_lburl", '""')); // tests never talk to the real leaderboard
     await page.goto(url);
     await page.waitForFunction(() => window.__zc && window.__zc.start() !== false, null, { timeout: 15000 }).catch(() => {});
     const s = (fn, arg) => page.evaluate(fn, arg);
@@ -157,7 +158,7 @@ const server = http.createServer((req, res) => {
     if (lb !== "global") fail(`G did not open the global tab: ${lb}`);
     await page.keyboard.press("Escape");
     await s(() => window.__zc.tick(2));
-    await s(() => localStorage.removeItem("zc_lburl"));
+    await s(() => localStorage.setItem("zc_lburl", '""'));
     await s(() => { window.__zc.G.screen = "over"; });
     await s(() => window.__zc.tick(1));
     const best = await s(() => JSON.parse(localStorage.getItem("zc_best") || "null"));
@@ -185,6 +186,7 @@ const server = http.createServer((req, res) => {
     // Touch: tap starts, sticks drive the tank.
     const tp = await browser.newPage({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true });
     tp.on("pageerror", (e) => errors.push(`touch: ${e.message}`));
+    await tp.addInitScript(() => localStorage.setItem("zc_lburl", '""'));
     await tp.goto(url);
     await tp.waitForFunction(() => window.__zc && window.__zc.start() !== false, null, { timeout: 15000 });
     await tp.touchscreen.tap(500, 400);

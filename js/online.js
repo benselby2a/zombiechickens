@@ -4,7 +4,7 @@
 import { load, save } from "./storage.js";
 import { cleanName, isRude, NAME_MAX } from "./leaderboard.js";
 
-const API_URL = ""; // e.g. "https://zombie-chickens-scores.yourname.workers.dev" once the Worker is deployed
+const API_URL = "https://zombie-chickens-scores.benselby2a.workers.dev"; // the deployed Worker (worker/README.md)
 export const apiUrl = () => load("lburl", API_URL); // (the saved value lets tests point at a stub)
 export const enabled = () => !!apiUrl();
 
