@@ -76,6 +76,24 @@ function drawBlood() {
 }
 
 // Drifting fog. In play it is capped lower and sits under the lighting so lights cut through it.
+// Between levels a thick bank of fog rolls across the field, covering it just as the theme changes.
+const FOG_PASS = { start: 2000, peak: 5000, end: 6400 }; // ms after the level was cleared (the theme switches at 5000)
+function drawFogPass() {
+  if (G.screen !== "game" || G.currentlevel < 0) return;
+  const age = G.now - G.clearAt;
+  if (age < FOG_PASS.start || age > FOG_PASS.end) return;
+  const k = age < FOG_PASS.peak ? (age - FOG_PASS.start) / (FOG_PASS.peak - FOG_PASS.start) : 1 - (age - FOG_PASS.peak) / (FOG_PASS.end - FOG_PASS.peak);
+  const a = Math.sin((Math.PI / 2) * clamp01(k)); // 0 -> 1 as it rolls in, back to 0 as it clears
+  const prog = (age - FOG_PASS.start) / (FOG_PASS.end - FOG_PASS.start); // 0..1 across the whole pass
+  const drift = view.w * 0.9 * (0.5 - prog); // the banks slide right to left
+  const fog = tinted(img.fog, 0.85, 0.88, 0.92);
+  ctx.save();
+  ctx.fillStyle = `rgba(200,210,220,${0.55 * a})`; // the thick middle of the bank
+  ctx.fillRect(view.x0, view.y0, view.w, view.h);
+  for (const off of [-0.55, 0, 0.55]) centred(fog, W / 2 + off * view.w + drift, H / 2, 7, Math.min(1, a * 1.1));
+  ctx.restore();
+}
+
 function drawFog(max = 1) {
   centred(tinted(img.fog, 0.8, 0.8, 0.8), view.x1 - G.fogpos, H / 2, 7, Math.min(max, G.opacity - 0.4));
 }
@@ -582,6 +600,7 @@ function drawField() {
   }
   drawFog(G.theme.fog);
   rfx.drawLighting();
+  drawFogPass();
   rfx.drawWeather();
   ctx.restore();
 }
