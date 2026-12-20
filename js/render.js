@@ -3,7 +3,7 @@
 // visible area (see view.js) to the whole canvas. UI anchors to view.l/r/t/b (inside safe areas).
 import { W, H, DEG, FONT, SMALL_FONT, BIG_FONT, SCALE, clamp01, half } from "./config.js";
 import { img, tinted } from "./assets.js";
-import { G, offerOpen, overButtons, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, menuButtons, savedProgress } from "./game.js";
+import { G, offerOpen, overButtons, scoreTabs, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, menuButtons, savedProgress } from "./game.js";
 import { isMuted, getVolume } from "./audio.js";
 import { touch, STICK_RADIUS, isTouchUI } from "./touch.js";
 import { view } from "./view.js";
@@ -12,7 +12,8 @@ import { canFullscreen, isFullscreen } from "./fullscreen.js";
 import * as rfx from "./render_fx.js";
 import { comboMultiplier } from "./entities.js";
 import { cardInfo } from "./cards.js";
-import { enabled as onlineEnabled, board, playerName } from "./online.js";
+import { enabled as onlineEnabled, boards, playerName } from "./online.js";
+import { ACHIEVEMENTS } from "./goals.js";
 import { themeFor } from "./themes.js";
 import { VERSION } from "./version.js";
 import { drawTankEyes } from "./tank_art.js";
@@ -190,23 +191,46 @@ function drawMenuStage() {
 }
 
 // High scores: the best run in detail, then the top few.
+const TAB_NAMES = { local: "MINE", daily: "TODAY", global: "GLOBAL", goals: "GOALS" };
+
 function drawScores() {
-  const online = onlineEnabled();
-  const tab = online ? G.scoresTab : "local";
-  text("HIGH SCORES", W / 2, 40, "#ffd040", { font: `bold 64px ${FONT}`, align: "center", stroke: "rgba(60,30,0,0.9)" });
-  if (online) {
-    const [t1, t2] = buttons().filter((b) => b.action === "tablocal" || b.action === "tabglobal");
-    drawTab(t1, "MINE", tab === "local");
-    drawTab(t2, "GLOBAL", tab === "global");
-  }
-  if (tab === "global") drawGlobal();
+  text("HIGH SCORES", W / 2, 34, "#ffd040", { font: `bold 60px ${FONT}`, align: "center", stroke: "rgba(60,30,0,0.9)" });
+  for (const b of buttons().filter((x) => x.tab)) drawTab(b, TAB_NAMES[b.tab], b.tab === G.scoresTab);
+  if (G.scoresTab === "global" || G.scoresTab === "daily") drawBoard(G.scoresTab);
+  else if (G.scoresTab === "goals") drawGoals();
   else drawLocal();
   text(`${isTouchUI() ? "Tap anywhere" : "Press ENTER or ESC"} to go back`, W / 2, view.b - 50, "white", { align: "center", font: `24px ${FONT}` });
+}
+
+// Achievements: unlocked ones glow, locked ones show what to do.
+function drawGoals() {
+  const done = ACHIEVEMENTS.filter((a) => G.ach[a.id]).length;
+  text(`${done} of ${ACHIEVEMENTS.length} unlocked`, W / 2, 158, "#ffe08a", { font: `24px ${FONT}`, align: "center" });
+  ACHIEVEMENTS.forEach((a, i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const x = W / 2 - 430 + col * 440, y = 200 + row * 84, w = 420, h = 74;
+    const got = !!G.ach[a.id];
+    roundRect(x, y, w, h, 14, got ? "rgba(70,55,10,0.8)" : "rgba(0,0,0,0.55)", got ? "#ffd040" : "rgba(255,255,255,0.25)");
+    ctx.beginPath();
+    ctx.arc(x + 38, y + h / 2, 22, 0, Math.PI * 2);
+    ctx.fillStyle = got ? "#ffd040" : "rgba(255,255,255,0.12)";
+    ctx.fill();
+    text(got ? "✔" : "?", x + 38, y + h / 2 - 17, got ? "#3a2a00" : "rgba(255,255,255,0.5)", { font: `bold 28px ${FONT}`, align: "center", shadow: false });
+    text(a.name, x + 76, y + 8, got ? "#ffd040" : "#9aa3b8", { font: `bold 24px ${FONT}`, shadow: false });
+    text(a.desc, x + 76, y + 40, got ? "#ffffff" : "#7f889c", { font: `17px ${FONT}`, shadow: false });
+  });
 }
 
 const date = (d) => (d ? new Date(d).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "-");
 
 function drawLocal() {
+  ctx.save();
+  ctx.translate(0, 34); // below the tabs
+  drawLocalRuns();
+  ctx.restore();
+}
+
+function drawLocalRuns() {
   const best = G.runs[0];
   if (!best) {
     roundRect(W / 2 - 330, 250, 660, 150, 18, "rgba(0,0,0,0.6)", "rgba(255,190,90,0.6)");
@@ -233,11 +257,24 @@ function drawLocal() {
   });
 }
 
-// Everyone's best scores from the shared leaderboard.
-function drawGlobal() {
+// Everyone's best scores from the shared leaderboard: all-time normal runs, or today's daily run.
+function drawBoard(kind) {
+  const board = boards[kind];
+  ctx.save();
+  ctx.translate(0, 34); // below the tabs
+  drawBoardRows(board, kind);
+  ctx.restore();
+  const b = buttons().find((x) => x.action === "changename");
+  if (b) {
+    roundRect(b.x, b.y, b.w, b.h, 12, "rgba(16,16,26,0.85)", "rgba(255,255,255,0.45)");
+    text(`NAME: ${playerName() || "not set"}  (change)`, b.x + b.w / 2, b.y + 11, "white", { font: `20px ${FONT}`, align: "center" });
+  }
+}
+
+function drawBoardRows(board, kind) {
   roundRect(W / 2 - 430, 118, 860, 500, 18, "rgba(0,0,0,0.6)", "rgba(255,255,255,0.25)");
   const msg = board.state === "error" ? "Couldn't reach the leaderboard. Try again in a moment."
-    : board.state !== "ok" ? "Loading..." : !board.rows.length ? "No scores yet: be the first!" : null;
+    : board.state !== "ok" ? "Loading..." : !board.rows.length ? kind === "daily" ? "No scores today yet: be the first!" : "No scores yet: be the first!" : null;
   if (msg) {
     text(msg, W / 2, 340, "#dfe8ff", { font: `28px ${FONT}`, align: "center" });
   } else {
@@ -270,11 +307,6 @@ function drawGlobal() {
       text(String(r.kills), xs[4], y, c, { ...f, align: "center" });
     });
   }
-  const b = buttons().find((x) => x.action === "changename");
-  if (b) {
-    roundRect(b.x, b.y, b.w, b.h, 12, "rgba(16,16,26,0.85)", "rgba(255,255,255,0.45)");
-    text(`NAME: ${playerName() || "not set"}  (change)`, b.x + b.w / 2, b.y + 11, "white", { font: `20px ${FONT}`, align: "center" });
-  }
 }
 
 function drawOver() {
@@ -287,6 +319,7 @@ function drawOver() {
     text(String(v), cx, 306, i === 2 ? G.player.css : "#ffd040", { font: `bold 78px ${FONT}`, align: "center", stroke: "rgba(40,20,0,0.8)" });
     text(label, cx, 410, "#dfe8ff", { font: `20px ${FONT}`, align: "center", shadow: false });
   });
+  if (G.daily) text(`DAILY RUN  ${G.daily}`, W / 2, 226, "#ffc864", { font: `bold 22px ${FONT}`, align: "center", shadow: false });
   text(G.newBest ? "NEW BEST SCORE!" : `Best: ${G.best.score}  (level ${G.best.level})`, W / 2, 484, G.newBest ? "#ffe060" : "#ffe0a0", { align: "center", font: `bold 34px ${FONT}` });
   overButtons().forEach((b, i) => drawChoice(b, i === 0, b.label, 26));
 }
@@ -415,6 +448,20 @@ function drawSurgeWarning() {
     ctx.fillRect(x - 420, y - 420, 840, 840);
   }
   text("SURGE INCOMING!", W / 2, H * 0.3, "#ff5040", { font: `bold 44px ${FONT}`, align: "center", alpha: pulse + 0.3, stroke: "rgba(40,0,0,0.9)" });
+}
+
+// Slides in from the right when an achievement unlocks.
+function drawToast() {
+  if (!G.toastCur) return;
+  const a = ACHIEVEMENTS.find((x) => x.id === G.toastCur);
+  if (!a) return;
+  const age = G.now - G.toastStart, left = G.toastEnd - G.now;
+  const slide = 1 - Math.pow(1 - clamp01(Math.min(age, left) / 350), 3);
+  const w = 380, h = 78, x = view.r - w - 14 + (1 - slide) * (w + 30), y = view.t + 76;
+  roundRect(x, y, w, h, 14, "rgba(40,32,6,0.95)", "#ffd040");
+  text("ACHIEVEMENT UNLOCKED", x + 18, y + 8, "#ffd040", { font: `bold 15px ${FONT}`, shadow: false });
+  text(a.name, x + 18, y + 28, "#ffffff", { font: `bold 26px ${FONT}`, shadow: false });
+  text(a.desc, x + 18, y + 58, "#dfe8ff", { font: `14px ${FONT}`, shadow: false });
 }
 
 // Banner after the last enemy of a level is gone.
@@ -618,29 +665,60 @@ function drawOffer() {
   if (!anyAffordable) text("Nothing affordable yet: carrying on...", W / 2, 560, "rgba(255,255,255,0.8)", { font: `22px ${FONT}`, align: "center" });
 }
 
+// A big round key badge in a card's corner: the number to press (or tap the card).
+function drawKeyBadge(x, y, label, col) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, 26, 0, Math.PI * 2);
+  ctx.fillStyle = col;
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "white";
+  ctx.stroke();
+  ctx.restore();
+  text(label, x, y - 20, "#14141e", { font: `bold 34px ${FONT}`, align: "center", shadow: false });
+}
+
 function drawCardButton(b, p) {
+  const o = G.offer;
   if (b.action === "offerskip") {
     roundRect(b.x, b.y, b.w, b.h, 14, "rgba(20,24,40,0.9)", "rgba(255,255,255,0.6)");
-    text(b.label, b.x + b.w / 2 - (isTouchUI() ? 0 : 14), b.y + 11, "white", { font: `24px ${FONT}`, align: "center" });
-    if (!isTouchUI()) text(b.key, b.x + b.w - 18, b.y + 15, "rgba(255,255,255,0.6)", { font: `16px ${FONT}`, align: "right", shadow: false });
+    text(b.label, b.x + b.w / 2 + 14, b.y + 11, "white", { font: `24px ${FONT}`, align: "center" });
+    drawKeyBadge(b.x + 32, b.y + b.h / 2, "4", "#dfe8ff");
     return;
   }
+  const i = Number(b.action.slice(4));
   const c = cardInfo(b.id, p, G.hutches);
   const col = CARD_COLOURS[b.id];
+  const picked = o.picked && o.picked.i === i;
+  const other = o.picked && !picked; // another card was chosen: fade this one
+  const denied = o.denied && o.denied.i === i && G.now - o.denied.at < 400;
+  const pulse = c.affordable && !o.picked ? 0.5 + 0.5 * Math.sin(G.now / 260 + i) : 0; // affordable cards breathe gently
   ctx.save();
-  ctx.globalAlpha = c.affordable ? 1 : 0.5;
-  roundRect(b.x, b.y, b.w, b.h, 18, "rgba(18,20,34,0.95)", c.affordable ? col : "rgba(255,255,255,0.35)");
+  ctx.globalAlpha = other ? 0.25 : c.affordable || picked ? 1 : 0.5;
+  if (picked) { // chosen: lift and glow
+    const k = 1 + 0.06 * Math.sin(Math.min(1, (G.now - o.picked.at) / 150) * Math.PI);
+    ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+    ctx.scale(k, k);
+    ctx.translate(-(b.x + b.w / 2), -(b.y + b.h / 2));
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 40;
+  }
+  roundRect(b.x, b.y, b.w, b.h, 18, denied ? "rgba(90,20,20,0.95)" : picked ? "rgba(40,44,70,0.98)" : "rgba(18,20,34,0.95)", denied ? "#ff5050" : picked ? "white" : c.affordable ? col : "rgba(255,255,255,0.35)");
+  if (pulse) { ctx.globalAlpha = 0.25 * pulse; roundRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8, 22, null, col); ctx.globalAlpha = 1; }
   ctx.fillStyle = col;
   ctx.globalAlpha *= 0.9;
   ctx.fillRect(b.x + 14, b.y + 62, b.w - 28, 4);
-  ctx.globalAlpha = c.affordable ? 1 : 0.5;
-  text(c.name, b.x + b.w / 2, b.y + 16, col, { font: `bold 38px ${FONT}`, align: "center", stroke: "rgba(0,0,0,0.6)" });
-  const lvl = c.level == null ? "" : c.max === 9 ? (c.level > 1 ? `x${c.level}` : "") : `LEVEL ${c.level} → ${c.level + 1}`;
-  if (lvl) text(lvl, b.x + b.w / 2, b.y + 76, "#dfe8ff", { font: `20px ${FONT}`, align: "center", shadow: false });
-  c.desc.split("\n").forEach((l, i) => text(l, b.x + b.w / 2, b.y + 112 + i * 28, "white", { font: `21px ${FONT}`, align: "center", shadow: false }));
-  text(c.affordable ? `${c.cost} PTS` : `NEED ${c.cost} PTS`, b.x + b.w / 2, b.y + b.h - 50, c.affordable ? "#8cf08c" : "#ff7070", { font: `bold 26px ${FONT}`, align: "center" });
-  if (!isTouchUI()) text(`press ${b.key}`, b.x + b.w / 2, b.y + b.h - 24, "rgba(255,255,255,0.6)", { font: `14px ${FONT}`, align: "center", shadow: false });
+  ctx.globalAlpha = other ? 0.25 : c.affordable || picked ? 1 : 0.5;
+  text(c.name, b.x + b.w / 2 + 14, b.y + 16, col, { font: `bold 38px ${FONT}`, align: "center", stroke: "rgba(0,0,0,0.6)" });
+  const stack = b.id === "speed" || b.id === "splash"; // stackable perks show how many you own
+  const lvl = c.level == null ? "" : stack ? (c.level > 1 ? `OWNED x${c.level - 1}` : "") : `LEVEL ${c.level} → ${c.level + 1}`;
+  if (lvl && !picked) text(lvl, b.x + b.w / 2, b.y + 76, "#dfe8ff", { font: `20px ${FONT}`, align: "center", shadow: false });
+  c.desc.split("\n").forEach((l, k) => text(l, b.x + b.w / 2, b.y + 112 + k * 28, "white", { font: `21px ${FONT}`, align: "center", shadow: false }));
+  if (picked) text("GOT IT!", b.x + b.w / 2, b.y + b.h - 50, "#8cf08c", { font: `bold 34px ${FONT}`, align: "center" });
+  else text(denied ? "NOT ENOUGH POINTS" : c.affordable ? `${c.cost} PTS` : `NEED ${c.cost} PTS`, b.x + b.w / 2, b.y + b.h - 50, denied ? "#ff7070" : c.affordable ? "#8cf08c" : "#ff7070", { font: `bold 26px ${FONT}`, align: "center" });
   ctx.restore();
+  if (!other) drawKeyBadge(b.x + 34, b.y + 34, b.key, c.affordable || picked ? col : "#8a8fa0");
 }
 
 // ---------------------------------------------------------------- on-screen controls
@@ -753,6 +831,8 @@ export function render(splash) {
     drawHud();
     drawLevelBar();
     drawBossBar();
+    drawToast();
+    if (G.daily) text(`DAILY RUN  ${G.daily}`, W / 2, view.t + 54, "#ffc864", { font: `bold 15px ${FONT}`, align: "center", shadow: false });
     drawSurgeWarning();
     drawCombo();
     drawOverlay();

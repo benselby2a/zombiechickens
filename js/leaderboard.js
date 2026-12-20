@@ -27,7 +27,11 @@ export function maxKills(level) {
 export const MAX_LEVEL = 300;
 export const maxScore = (kills) => kills * 24 + 600; // boss 10 x combo 4, plus crate bonuses, generously
 
-// Returns the cleaned entry { name, score, level, kills }, or null if it is not believable.
+// The daily run's day: the UTC date, e.g. "2026-12-20" (it changes at midnight UTC for everyone).
+export const dayKey = (ms) => new Date(ms).toISOString().slice(0, 10);
+export const isDayKey = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+
+// Returns the cleaned entry { name, score, level, kills[, day] }, or null if it is not believable.
 export function validEntry(e) {
   if (!e || typeof e !== "object") return null;
   const name = cleanName(e.name);
@@ -36,5 +40,9 @@ export function validEntry(e) {
   if (![score, level, kills].every(Number.isInteger)) return null;
   if (level < 1 || level > MAX_LEVEL || kills < 0 || kills > maxKills(level)) return null;
   if (score < 1 || score > maxScore(kills)) return null;
+  if (e.day !== undefined && e.day !== null) {
+    if (!isDayKey(e.day)) return null;
+    return { name, score, level, kills, day: e.day };
+  }
   return { name, score, level, kills };
 }

@@ -131,6 +131,7 @@ const server = http.createServer((req, res) => {
     const offer = await s(() => { const { G } = window.__zc; if (G.offer) G.offer.ids = ["kinetic", "power", "tactics"]; return G.offer && G.offer.ids.length; });
     if (offer !== 3) fail(`no card offer after clearing a level: ${offer}`);
     await tap("Digit2");
+    await s(() => window.__zc.tick(40)); // the chosen card flashes for a moment, then the offer closes
     const bought = await s(() => { const { G } = window.__zc; return { offer: G.offer, points: G.player.points, power: G.player.weapon.level_power }; });
     if (bought.offer || bought.points !== 35 || bought.power !== 2) fail(`card purchase wrong: ${JSON.stringify(bought)}`);
     await page.waitForTimeout(100);

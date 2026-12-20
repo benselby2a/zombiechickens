@@ -1,12 +1,14 @@
 // Game state and the per-update rules (BirdSwatter.cs Update and helpers). Single player.
 // All mutable state lives in G so render.js and tests can read it.
-import { W, H, STEP, DEG, rand, randInt, clamp } from "./config.js";
+import { W, H, STEP, DEG, rand, randInt, srandInt, seedSpawns, clamp } from "./config.js";
 import { img, mask } from "./assets.js";
 import { playCue, playMusic, toggleMute, playHaunt, nudgeVolume, setLoops } from "./audio.js";
 import { load, save } from "./storage.js";
 import { spriteMatrix, texturesCollide } from "./collision.js";
 import { planWaves } from "./waves.js";
 import { enabled as onlineEnabled, loadBoard, askName, submitRun } from "./online.js";
+import { dayKey } from "./leaderboard.js";
+import { emptyStats, newlyUnlocked, cleanUnlocked } from "./goals.js";
 import { cardInfo, drawCards, applyCard, splashRadius, splashDamage } from "./cards.js";
 import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune, hitStop, comboMultiplier, zigStep, crateSpot } from "./entities.js";
 import { down, released, pad, padDown, padReleased } from "./input.js";
@@ -25,7 +27,13 @@ export const G = {
   combo: 0, // kills in quick succession (display only)
   comboAt: 0,
   waveFor: null, waves: [], waveI: 0, waveLeft: -1, waveAt: 0, // this level's spawn timeline (js/waves.js) and where it is
-  scoresTab: "local", // high scores screen: "local" | "global"
+  scoresTab: "local", // high scores screen: "local" | "daily" | "global" | "goals"
+  daily: null, // the day ("2026-12-20") while playing the daily run, else null
+  stats: emptyStats(), // what this run has done, for achievements (js/goals.js)
+  ach: cleanUnlocked(load("ach", {})), // unlocked achievements: id -> time
+  life: { kills: 0, cards: [], ...load("life", {}) }, // lifetime totals kept on this device
+  levelHit: false, // a hutch was hit during the current level
+  toasts: [], toastCur: null, toastStart: 0, toastEnd: 0, // unlock banners waiting / showing
   offer: null, // cards offered after a level: { ids } until one is bought or skipped (js/cards.js)
   warn: null, // corners about to surge (drives the warning glow and text)
   freeze: 0, // frames of hit-stop left: the simulation holds still for a moment on a big hit
@@ -88,8 +96,12 @@ function setupGame() {
 export const savedProgress = () => validSave(load("progress", null), LEVELS.length);
 
 // resume: continue from the saved level instead of level 1.
-export function startGame(resume = false) {
-  const saved = resume ? savedProgress() : null;
+export function startGame(resume = false, daily = false) {
+  const saved = resume && !daily ? savedProgress() : null;
+  seedSpawns(daily ? dayKey(Date.now()) : null); // the daily run meets the same enemies for everyone that day
+  G.daily = daily ? dayKey(Date.now()) : null;
+  G.stats = { ...emptyStats(), lifeKills: G.life.kills, cardKinds: G.life.cards.length, level: saved ? saved.level : 0 };
+  G.levelHit = false;
   setupGame();
   G.theme = THEMES[0];
   if (saved) {
@@ -105,16 +117,38 @@ export function startGame(resume = false) {
   playMusic("happygame");
 }
 
+// ---------------------------------------------------------------- achievements
+const saveLife = () => save("life", G.life);
+
+function checkGoals() {
+  const ids = newlyUnlocked(G.ach, G.stats);
+  if (!ids.length) return;
+  for (const id of ids) { G.ach[id] = Date.now(); G.toasts.push(id); }
+  save("ach", G.ach);
+  playCue("upgrade 2");
+}
+
+// One unlock banner at a time, each for a few seconds.
+function updateToasts() {
+  if (G.toastCur && G.now > G.toastEnd) G.toastCur = null;
+  if (!G.toastCur && G.toasts.length) {
+    G.toastCur = G.toasts.shift();
+    G.toastStart = G.now;
+    G.toastEnd = G.now + 3800;
+  }
+}
+
 // Saves the run's score if it beats the stored best. Called once when a run ends.
 function recordBest() {
   const p = G.player;
+  saveLife();
   G.newBest = false;
   if (p.score <= 0) return;
   G.newBest = p.score > (G.runs[0] ? G.runs[0].score : 0);
   G.runs = addRun(G.runs, { score: p.score, level: G.currentlevel + 1, kills: G.kills, up: p.weapon.levels(), date: Date.now() });
   G.best = { score: G.runs[0].score, level: G.runs[0].level };
   save("runs", G.runs);
-  submitRun({ score: p.score, level: G.currentlevel + 1, kills: G.kills });
+  submitRun({ score: p.score, level: G.currentlevel + 1, kills: G.kills, day: G.daily });
   save("best", G.best);
 }
 
@@ -131,7 +165,8 @@ function togglePause() {
 }
 
 function saveRun() {
-  if (G.screen === "game" && G.currentlevel >= 1 && G.hutches.some((h) => h.alive)) {
+  if (G.screen === "game") saveLife();
+  if (G.screen === "game" && !G.daily && G.currentlevel >= 1 && G.hutches.some((h) => h.alive)) {
     save("progress", makeSave(G.currentlevel, G.player, G.hutches));
   }
 }
@@ -230,15 +265,23 @@ export function layoutButtons() {
   MUTE_BUTTON.y = FULLSCREEN_BUTTON.y = PAUSE_BUTTON.y = view.t + 8;
 }
 // High scores screen: your own runs, or (once the shared leaderboard is set up) everyone's.
+// High scores tabs, in order. TODAY and GLOBAL need the leaderboard; MINE and GOALS (achievements) never do.
+export const scoreTabs = () => (onlineEnabled() ? ["local", "daily", "global", "goals"] : ["local", "goals"]);
+
 function openScores() {
   G.screen = "scores";
-  setTab(G.runs.length || !onlineEnabled() ? "local" : "global");
+  setTab(G.daily && onlineEnabled() ? "daily" : "local"); // straight after a daily run, show its board
 }
 
 function setTab(tab) {
-  if (tab === "global" && !onlineEnabled()) return;
+  if (!scoreTabs().includes(tab)) return;
   G.scoresTab = tab;
-  if (tab === "global") loadBoard();
+  if (tab === "daily" || tab === "global") loadBoard(tab);
+}
+
+function cycleTab(step) {
+  const tabs = scoreTabs();
+  setTab(tabs[(tabs.indexOf(G.scoresTab) + step + tabs.length) % tabs.length]);
 }
 
 // Game over: look at the high scores or go back to the menu (a tap anywhere else also goes back).
@@ -254,8 +297,9 @@ export function menuButtons() {
   const items = [];
   if (savedProgress()) items.push({ action: "continue", label: "CONTINUE", key: "Enter" });
   items.push({ action: "new", label: "NEW GAME", key: savedProgress() ? "N" : "Enter" });
+  items.push({ action: "daily", label: "DAILY RUN", key: "D" });
   items.push({ action: "scores", label: "HIGH SCORES", key: "H" });
-  const w = 380, h = 64, gap = 14;
+  const w = 380, h = 56, gap = 12;
   return items.map((it, i) => ({ ...it, x: W / 2 - w / 2, y: 310 + i * (h + gap), w, h }));
 }
 
@@ -269,10 +313,9 @@ export function buttons() {
     return list;
   }
   if (G.screen === "scores") {
-    const tabs = onlineEnabled()
-      ? [{ action: "tablocal", x: view.l + 20, y: 44, w: 150, h: 50 }, { action: "tabglobal", x: view.l + 180, y: 44, w: 150, h: 50 }]
-      : [];
-    if (G.scoresTab === "global") tabs.push({ action: "changename", x: view.l + 20, y: view.b - 68, w: 300, h: 48 });
+    const names = scoreTabs(), tw = 200, tg = 10, x0 = W / 2 - (names.length * tw + (names.length - 1) * tg) / 2;
+    const tabs = names.map((t, i) => ({ action: `tab_${t}`, tab: t, x: x0 + i * (tw + tg), y: 104, w: tw, h: 44 }));
+    if (G.scoresTab === "global" || G.scoresTab === "daily") tabs.push({ action: "changename", x: view.l + 20, y: view.b - 68, w: 300, h: 48 });
     return [...top, ...tabs, { action: "menu", ...full }];
   }
   if (G.screen === "over") return [...top, ...overButtons(), { action: "menu", ...full }];
@@ -305,8 +348,8 @@ function handleActions() {
     else if (a === "continue" && G.screen === "menu") startGame(true);
     else if ((a === "start" || a === "new") && G.screen === "menu") startGame();
     else if (a === "scores" && (G.screen === "menu" || G.screen === "over")) openScores();
-    else if (a === "tablocal" && G.screen === "scores") setTab("local");
-    else if (a === "tabglobal" && G.screen === "scores") setTab("global");
+    else if (a.startsWith("tab_") && G.screen === "scores") setTab(a.slice(4));
+    else if (a === "daily" && G.screen === "menu") startGame(false, true);
     else if (a === "changename" && G.screen === "scores") askName();
     else if (a === "menu" && G.screen !== "menu" && G.screen !== "intro") backToMenu();
     else if (a === "pause" && G.screen === "game") togglePause();
@@ -324,13 +367,24 @@ function handleActions() {
 export const offerOpen = () => !!G.offer && G.now > G.clearAt + 2600;
 
 function pickCard(i) {
-  if (!offerOpen() || G.paused) return;
+  if (!offerOpen() || G.paused || G.offer.picked) return;
   const id = G.offer.ids[i];
-  if (!id || !applyCard(id, G.player, G.hutches)) { playCue("squash"); return; } // can't afford it: a dull thud
+  if (!id || !applyCard(id, G.player, G.hutches)) { // can't afford it: a dull thud and a red flash on the card
+    playCue("squash");
+    if (id) G.offer.denied = { i, at: G.now };
+    return;
+  }
   playCue("upgrade");
+  if (!G.life.cards.includes(id)) { G.life.cards.push(id); saveLife(); }
+  G.stats.cardKinds = G.life.cards.length;
+  checkGoals();
   const stat = ["kinetic", "power", "tactics"].indexOf(id);
   if (stat >= 0) { playCue(id); G.scrolling[stat].show(G.now, 3000); }
-  closeOffer();
+  G.offer.picked = { i, at: G.now }; // the chosen card flashes for a moment, then the offer closes (updateOffer)
+}
+
+function updateOffer() {
+  if (G.offer && G.offer.picked && G.now > G.offer.picked.at + 450) closeOffer();
 }
 
 function skipOffer() {
@@ -411,8 +465,8 @@ function controlPlayer() {
 // ---------------------------------------------------------------- level flow
 function manageGame() {
   if (G.hutches.every((h) => !h.alive)) {
+    if (G.daily) { G.stats.dailyDone = true; checkGoals(); } else save("progress", null);
     recordBest();
-    save("progress", null);
     G.menuFade = 1;
     G.screen = "over";
     G.endtime = G.now;
@@ -428,11 +482,14 @@ function manageGame() {
       G.clearAt = G.now;
       fx.confettiFx(W, H);
       if (G.currentlevel >= 0) {
+        G.stats.cleanStreak = G.levelHit ? 0 : G.stats.cleanStreak + 1;
+        checkGoals();
         const ids = drawCards(G.player, G.hutches);
         if (ids.length) G.offer = { ids };
       }
     } else if (G.rest < G.now) {
       if (G.offer) {
+        if (G.offer.picked) return; // the chosen card is still flashing
         if (G.offer.ids.some((id) => cardInfo(id, G.player, G.hutches).affordable)) return; // wait for a choice
         G.offer = null; // nothing affordable: carry on, keep the points
       }
@@ -441,7 +498,10 @@ function manageGame() {
       else G.levels[G.currentlevel] = new Level(lvl.maxenemy, lvl.enemyspeed); // last level repeats
       G.egen.setupEnemies(level().maxenemy, level().enemyspeed);
       G.theme = themeFor(G.currentlevel, level().bossAt >= 0);
-      if (G.currentlevel >= 1) save("progress", makeSave(G.currentlevel, G.player, G.hutches));
+      G.levelHit = false;
+      G.stats.level = Math.max(G.stats.level, G.currentlevel + 1);
+      checkGoals();
+      if (G.currentlevel >= 1 && !G.daily) save("progress", makeSave(G.currentlevel, G.player, G.hutches));
     }
   } else {
     spawnWaves(lvl);
@@ -477,12 +537,13 @@ function spawnWaves(lvl) {
   let spawned = 0;
   for (let i = 0; i < chunk && lvl.currentenemy < lvl.maxenemy; i++) {
     const boss = lvl.currentenemy === lvl.bossAt;
-    const corner = w.corners ? w.corners[randInt(w.corners.length)] : null;
+    const corner = w.corners ? w.corners[srandInt(w.corners.length)] : null;
     const e = G.egen.spawnOne(boss, Math.floor(G.currentlevel / BOSS_EVERY), boss ? null : corner);
     if (!e) break; // no free slot: try again shortly instead of losing this spawn (or the boss)
     lvl.currentenemy++;
     spawned++;
     if (e.boss) {
+      e.born = G.now;
       G.bossAlert = G.now + 3000;
       fx.addShake(6);
       playCue("siren");
@@ -564,6 +625,14 @@ function markKill(e) {
   G.combo = G.now - G.comboAt < 1600 ? G.combo + 1 : 1;
   G.comboAt = G.now;
   fx.corpse(e);
+  G.life.kills++;
+  G.stats.lifeKills = G.life.kills;
+  G.stats.maxCombo = Math.max(G.stats.maxCombo, G.combo);
+  if (e.boss) {
+    G.stats.bossKills++;
+    if (G.now - (e.born ?? G.now) < 20000) G.stats.fastBoss = true;
+  }
+  checkGoals();
 }
 
 // Chicks from a splitter are extra: only the level's own enemies count towards finishing it.
@@ -710,6 +779,7 @@ function hutchCollisions() {
         return;
       }
       h.hit = 12;
+      G.levelHit = true;
       fx.hutchHitFx(hit);
       G.freeze = Math.max(G.freeze, 3);
       G.hurtAt = G.now;
@@ -836,9 +906,12 @@ export function update() {
       else if (saved && released("KeyN")) startGame();
       else if (!saved && go) startGame();
       else if (released("KeyH")) openScores();
+      if (G.screen === "menu" && released("KeyD")) startGame(false, true);
     } else if (G.screen === "scores") {
-      if (released("KeyG", "ArrowRight")) setTab("global");
-      else if (released("KeyL", "ArrowLeft")) setTab("local");
+      if (released("KeyG")) setTab("global");
+      else if (released("KeyL")) setTab("local");
+      else if (released("ArrowRight")) cycleTab(1);
+      else if (released("ArrowLeft")) cycleTab(-1);
       else if (go) backToMenu();
     } else if (G.screen === "over" && released("KeyH")) openScores();
     else if (go) backToMenu();
@@ -856,6 +929,8 @@ export function update() {
       moveAll();
       updateFog();
       expireBanners();
+      updateToasts();
+      updateOffer();
       collisions();
       updateParticles();
       loopsWant.push("rain");

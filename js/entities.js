@@ -1,6 +1,6 @@
 // Game objects and their rules (Tank.cs, EnemyGen.cs, Structs.cs). Pure logic, no DOM:
 // textures are referenced by image key (see assets.js) so this module runs in Node tests.
-import { W, H, SCALE, DEG, rand, randInt, half } from "./config.js";
+import { W, H, SCALE, DEG, rand, randInt, srand, srandInt, half } from "./config.js";
 import { view } from "./view.js";
 
 export const COST = [0, 10, 20, 40, 80, 160, 320, 640, 1000];
@@ -261,9 +261,9 @@ export class EnemyGen {
   // Enemies appear just outside a random corner of the original 1280x720 field (not the far edge
   // of a wide window) and fade in as they walk across it in a straight line.
   makeEnemy(boss = false, tier = 0, corner = null) {
-    const v = randInt(100);
+    const v = srandInt(100);
     const type = boss ? BOSS_TYPE : enemyType(this.levelIndex, v);
-    const n = rand();
+    const n = srand();
     const out = 30;
     let x = -out, y = -out, angle = 100;
     const c = corner ?? (n <= 0.25 ? 1 : n <= 0.5 ? 2 : n <= 0.75 ? 3 : 0); // 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left
@@ -272,15 +272,18 @@ export class EnemyGen {
     else if (c === 3) { x = -out; y = H + out; angle = 30; }
     return this.build(type, boss, tier, x, y, angle);
   }
-  build(type, boss, tier, x, y, angle) {
+  // r: the random source (the spawn stream, or plain Math.random for chicks that burst from a splitter,
+  // which depend on how you play and so must not disturb the seeded sequence).
+  build(type, boss, tier, x, y, angle, r = srand) {
+    const ri = (n) => Math.floor(r() * n);
     const lives = boss ? bossLives(tier) : type.lives;
     return {
-      pos: { x: x + randInt(30) - 5, y: y + randInt(30) - 5 },
-      angle: (angle + randInt(40)) * DEG,
-      speed: (rand() * this.speed + 0.1) * (boss ? 0.7 : 1) * (type.speedMul || 1),
+      pos: { x: x + ri(30) - 5, y: y + ri(30) - 5 },
+      angle: (angle + ri(40)) * DEG,
+      speed: (r() * this.speed + 0.1) * (boss ? 0.7 : 1) * (type.speedMul || 1),
       alive: true,
       age: 0, // updates since spawning; drives the fade-in
-      phase: rand() * 6.28, // offsets the waddle so a flock doesn't move in step
+      phase: r() * 6.28, // offsets the waddle so a flock doesn't move in step
       flash: 0, // frames of white hit flash left
       tex: type.tex,
       scale: type.scale,
@@ -294,7 +297,7 @@ export class EnemyGen {
       zig: type.zig || 0, // sideways wobble amplitude
       split: type.split || 0, // chicks it bursts into when killed
       bonus: false, // true for chicks from a splitter: they do not count towards the level's enemy total
-      deathNoise: DEATH_SOUNDS[randInt(DEATH_SOUNDS.length)],
+      deathNoise: DEATH_SOUNDS[ri(DEATH_SOUNDS.length)],
       mat: null, // collision matrix, refreshed each update
     };
   }
@@ -303,7 +306,7 @@ export class EnemyGen {
   spawnChicks(parent) {
     const out = [];
     for (let k = 0; k < parent.split; k++) {
-      const c = this.build(CHICK, false, 0, parent.pos.x, parent.pos.y, 0);
+      const c = this.build(CHICK, false, 0, parent.pos.x, parent.pos.y, 0, Math.random);
       c.pos = { x: parent.pos.x + (k - 1) * 22, y: parent.pos.y + (k % 2) * 14 - 7 };
       c.angle = parent.angle + (k - (parent.split - 1) / 2) * 0.7;
       c.bonus = true;

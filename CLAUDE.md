@@ -22,6 +22,7 @@ Static site, no build step: GitHub Pages serves `main` from the repo root. Singl
 | `js/fx.js` | effects state (particles, smoke, rings, floating text, scorch marks, lights, screen shake) and event helpers like `killFx`. Pure, unit tested. |
 | `js/waves.js` | level pacing: `planWaves(level, total)` gives calm trickles and warned surges from one corner (two from level 10); `spawnWaves` in game.js walks it. Pure, unit tested. |
 | `js/cards.js` | upgrade cards offered after each level (`drawCards`, `applyCard`, `cardInfo`): Kinetic/Power/Tactics tracks plus repair, hutch shield, turbo (speed x3) and splash (x3). Pure, unit tested. |
+| `js/goals.js` | achievements (`ACHIEVEMENTS`, `newlyUnlocked`, `emptyStats`). Device-only (localStorage `zc_ach`, `zc_life`), never synced to Cloudflare. Pure, unit tested. |
 | `js/leaderboard.js` | rules for the shared leaderboard: `cleanName`, `isRude`, `validEntry` (plausibility checks). Used by the game and the Worker. Pure, unit tested. |
 | `js/online.js` | client for the leaderboard API (`API_URL`, empty until deployed; `zc_lburl` overrides for tests): `submitRun`, `loadBoard`, `askName`. Fails quietly. |
 | `worker/` | the Cloudflare Worker + D1 leaderboard server (`handler.js` tested in Node with `node:sqlite`; `README.md` has the deploy steps). Not part of the site or the service worker. |
@@ -66,3 +67,6 @@ The tank is drawn in code (`js/tank_art.js`: cartoon base, turret and googly eye
 
 ## Deliberate changes from the original
 Fire is on Space/Shift, not Ctrl (Ctrl+W/N close or open browser windows). Gamepad and touch sticks no longer reset keyboard steering. Every shell can hit per frame (the original allowed one hit per frame). Shells spawn along their own direction. Upgrades cost exactly their price (the original needed one point more). The last level repeats instead of going quiet. Explosion particles keep a fixed spin. Blood cleanup no longer skips items. Collision scans only the overlapping region (results match the original full scan; see the unit test).
+
+## Daily run, achievements, worker schema
+DAILY RUN (menu button or D): everyone gets the same enemy spawns for the UTC day (`dayKey`, `seedSpawns`, `srand`/`srandInt` in config.js; only enemy spawning uses the seeded stream). Daily runs never touch the saved normal progress. Scores post with a `day` field; the Worker serves `GET /scores?day=YYYY-MM-DD` (TODAY tab) and accepts only today or yesterday UTC. High scores screen tabs: MINE / TODAY / GLOBAL / GOALS (keys L, G, left/right). Achievement toasts slide in during play. Upgrade cards have big number badges and a "GOT IT!" flash. The D1 `scores` table needs the `day` column (`worker/migrate_002_day.sql`) before a Worker with `WORKER_VERSION` 3 deploys; run `npm run build:worker` after changing worker or leaderboard code.

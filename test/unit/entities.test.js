@@ -157,3 +157,28 @@ test("crates are always placed where the tank can reach them", () => {
   }
   assert.deepEqual(crateSpot({ x: 640, y: 360 }), { x: 640, y: 360 }); // already reachable: untouched
 });
+
+test("the same spawn seed gives the same enemies, whatever else happens", async () => {
+  const { seedSpawns } = await import("../../js/config.js");
+  const run = (noise) => {
+    seedSpawns("2026-12-20");
+    const g = new EnemyGen();
+    g.levelIndex = 8;
+    g.setupEnemies(30, 1);
+    const out = [];
+    for (let i = 0; i < 30; i++) {
+      if (noise) Math.random(); // other randomness in the game must not shift the sequence
+      const e = g.spawnOne();
+      out.push([e.tex, e.pos.x, e.pos.y, e.angle, e.speed].join());
+    }
+    return out.join("|");
+  };
+  const a = run(false), b = run(true);
+  assert.equal(a, b);
+  seedSpawns("2026-12-21");
+  const g = new EnemyGen();
+  g.setupEnemies(30, 1);
+  for (let i = 0; i < 30; i++) g.spawnOne();
+  assert.notEqual(a, g.enemies.map((e) => [e.tex, e.pos.x, e.pos.y, e.angle, e.speed].join()).join("|"));
+  seedSpawns(null);
+});

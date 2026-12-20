@@ -18,6 +18,7 @@ const PRECACHE = [
   "js/fullscreen.js",
   "js/fx.js",
   "js/game.js",
+  "js/goals.js",
   "js/input.js",
   "js/intro.js",
   "js/leaderboard.js",
