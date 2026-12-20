@@ -607,7 +607,7 @@ function levelShown() {
 
 function drawLevelBar() {
   const { number, lvl, upcoming } = levelShown();
-  const bw = 320, x = W / 2 - bw / 2, y = view.t + 36;
+  const bw = 320, x = W / 2 - bw / 2, y = view.t + 46;
   const kills = upcoming ? 0 : Math.min(lvl.kills, lvl.maxenemy);
   text(`LEVEL ${number}${lvl.bossAt >= 0 ? "  -  BOSS LEVEL" : ""}`, W / 2, view.t + 8, lvl.bossAt >= 0 ? "#ff6040" : "#ffd040", { font: `bold 20px ${FONT}`, align: "center", stroke: "rgba(60,30,0,0.9)" });
   roundRect(x - 3, y - 3, bw + 6, 16, 8, "rgba(0,0,0,0.6)");
