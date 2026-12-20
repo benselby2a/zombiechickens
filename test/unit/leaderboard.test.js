@@ -92,3 +92,21 @@ test("daily runs have their own board and only accept today's date", async () =>
   assert.deepEqual(await get("?day=2026-12-20"), ["Ann"]);
   assert.equal((await handle(new Request("https://api.test/scores?day=bad", { headers: { Origin: "https://game.test" } }), env, now)).status, 400);
 });
+
+test("names belong to the first device that posts under them, and taken names get a suggestion", async () => {
+  const env = fakeEnv();
+  let t = 5_000_000;
+  const A = "a".repeat(32), B = "b".repeat(32);
+  const post = (e, ip) => handle(req("POST", e, { "CF-Connecting-IP": ip }), env, (t += 60_000));
+  const check = (name, device) => handle(new Request(`https://api.test/names?name=${name}&device=${device}`, { headers: { Origin: "https://game.test" } }), env, t).then((r) => r.json());
+  assert.deepEqual(await check("Ben", A), { ok: true }); // free
+  assert.equal((await post({ name: "Ben", device: A, score: 100, level: 4, kills: 30 }, "1")).status, 200);
+  assert.deepEqual(await check("ben", A), { ok: true }); // still mine (any case)
+  assert.deepEqual(await check("Ben", B), { ok: false, suggestion: "Ben1" });
+  const res = await post({ name: "BEN", device: B, score: 500, level: 6, kills: 60 }, "2");
+  assert.equal(res.status, 409);
+  assert.equal((await res.json()).suggestion, "BEN1");
+  assert.equal((await post({ name: "Ben1", device: B, score: 500, level: 6, kills: 60 }, "2")).status, 200);
+  assert.deepEqual(await check("Ben1", A), { ok: false, suggestion: "Ben2" }); // Ben1 is B's now
+  assert.equal((await post({ name: "Ben", device: A, score: 200, level: 5, kills: 40 }, "3")).status, 200); // owner keeps posting
+});

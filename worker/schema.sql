@@ -12,3 +12,5 @@ CREATE TABLE IF NOT EXISTS scores (
 CREATE INDEX IF NOT EXISTS scores_by_name ON scores (name_key, score DESC);
 CREATE INDEX IF NOT EXISTS scores_by_ip ON scores (ip, ts);
 CREATE INDEX IF NOT EXISTS scores_by_day ON scores (day, name_key, score DESC);
+-- Who owns a name: the first device to post a score under it (owner = salted hash of that device's random id).
+CREATE TABLE IF NOT EXISTS names (name_key TEXT PRIMARY KEY, name TEXT NOT NULL, owner TEXT NOT NULL, ts INTEGER NOT NULL);

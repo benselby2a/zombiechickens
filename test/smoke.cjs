@@ -145,6 +145,7 @@ const server = http.createServer((req, res) => {
     await page.route("https://lb.test/**", (route) => {
       const rq = route.request();
       if (rq.method() === "POST") { posts.push(JSON.parse(rq.postData())); return route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true,"rank":1}', headers: { "access-control-allow-origin": "*" } }); }
+      if (rq.url().includes("/names")) return route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}', headers: { "access-control-allow-origin": "*" } });
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ name: "Tester", score: 9, level: 1, kills: 3, ts: 1 }]), headers: { "access-control-allow-origin": "*" } });
     });
     page.on("dialog", (d) => d.accept("Tester"));
