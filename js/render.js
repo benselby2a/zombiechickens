@@ -3,7 +3,7 @@
 // visible area (see view.js) to the whole canvas. UI anchors to view.l/r/t/b (inside safe areas).
 import { W, H, DEG, FONT, SMALL_FONT, BIG_FONT, SCALE, clamp01, half } from "./config.js";
 import { img, tinted } from "./assets.js";
-import { G, overButtons, overReady, scoreTabs, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, menuButtons, savedProgress } from "./game.js";
+import { G, TOP_TOAST_MS, overButtons, overReady, scoreTabs, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, menuButtons, savedProgress } from "./game.js";
 import { isMuted, getVolume } from "./audio.js";
 import { touch, STICK_RADIUS, isTouchUI } from "./touch.js";
 import { view } from "./view.js";
@@ -128,6 +128,7 @@ function drawMenu() {
     drawChoice(b, main, b.action === "continue" ? `CONTINUE · LEVEL ${saved.level + 1}` : b.label, b.action === "continue" ? 24 : 28);
   }
   controlsStrip();
+  drawTopToast();
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   if (isTouchUI() && !standalone) {
     text("Tip: Share > Add to Home Screen hides Safari's bars", W / 2, 662, "rgba(255,224,160,0.8)", { align: "center", font: `16px ${FONT}`, shadow: false });
@@ -452,6 +453,19 @@ function drawToast() {
   text("ACHIEVEMENT UNLOCKED", x + 18, y + 8, "#ffd040", { font: `bold 15px ${FONT}`, shadow: false });
   text(a.name, x + 18, y + 28, "#ffffff", { font: `bold 26px ${FONT}`, shadow: false });
   text(a.desc, x + 18, y + 58, "#dfe8ff", { font: `14px ${FONT}`, shadow: false });
+}
+
+// Menu toast: today's best score online and who set it.
+function drawTopToast() {
+  const t = G.topToast;
+  if (!t) return;
+  const age = G.now - t.start, left = TOP_TOAST_MS - age;
+  const slide = 1 - Math.pow(1 - clamp01(Math.min(age, left) / 350), 3);
+  const w = 380, h = 78, x = view.r - w - 14 + (1 - slide) * (w + 30), y = view.t + 76;
+  roundRect(x, y, w, h, 14, "rgba(40,32,6,0.95)", "#ffd040");
+  text("TODAY'S BEST SCORE", x + 18, y + 8, "#ffd040", { font: `bold 15px ${FONT}`, shadow: false });
+  text(String(t.score), x + 18, y + 28, "#ffffff", { font: `bold 30px ${FONT}`, shadow: false });
+  text(`by ${t.name}`, x + 18 + 14 + String(t.score).length * 19, y + 38, "#dfe8ff", { font: `20px ${FONT}`, shadow: false });
 }
 
 // Banner after the last enemy of a level is gone.

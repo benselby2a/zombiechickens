@@ -6,7 +6,7 @@ import { playCue, playMusic, toggleMute, playHaunt, nudgeVolume, setLoops } from
 import { load, save } from "./storage.js";
 import { spriteMatrix, texturesCollide } from "./collision.js";
 import { planWaves } from "./waves.js";
-import { enabled as onlineEnabled, loadBoard, askName, submitRun } from "./online.js";
+import { enabled as onlineEnabled, boards, loadBoard, askName, submitRun } from "./online.js";
 import { dayKey } from "./leaderboard.js";
 import { emptyStats, newlyUnlocked, cleanUnlocked } from "./goals.js";
 import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune, hitStop, comboMultiplier, zigStep, crateSpot } from "./entities.js";
@@ -135,6 +135,19 @@ function updateToasts() {
     G.toastStart = G.now;
     G.toastEnd = G.now + 3800;
   }
+}
+
+// Menu toast, once per visit to the page: today's best score online and who set it. Quiet if offline or empty.
+export const TOP_TOAST_MS = 5000;
+function updateTopToast() {
+  if (G.topToast === undefined) { G.topToast = null; G.topAsked = false; }
+  if (!G.topAsked) { G.topAsked = true; loadBoard("daily"); return; }
+  if (G.topToast === null && G.topAsked === true && boards.daily.state === "ok") {
+    G.topAsked = "done";
+    const top = boards.daily.rows[0];
+    if (top) G.topToast = { name: top.name, score: top.score, start: G.now };
+  }
+  if (G.topToast && G.now - G.topToast.start > TOP_TOAST_MS) G.topToast = false;
 }
 
 // Saves the run's score if it beats the stored best. Called once when a run ends.
@@ -850,6 +863,7 @@ export function update() {
     playMusic("happymenu");
     const go = released("Enter", "Space") || padReleased(0, 9) || padReleased(0, 0);
     if (G.screen === "menu") {
+      updateTopToast();
       const saved = savedProgress();
       if (saved && (go || released("KeyC") || padReleased(0, 3))) startGame(true); // Enter resumes when there is a save
       else if (saved && released("KeyN")) startGame();
