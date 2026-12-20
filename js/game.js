@@ -25,6 +25,7 @@ export const G = {
   combo: 0, // kills in quick succession (display only)
   comboAt: 0,
   waveFor: null, waves: [], waveI: 0, waveLeft: -1, waveAt: 0, // this level's spawn timeline (js/waves.js) and where it is
+  help: false, // the first-game HOW TO PLAY card is open (the game waits until it is dismissed)
   scoresTab: "local", // high scores screen: "local" | "global" | "goals"
   stats: emptyStats(), // what this run has done, for achievements (js/goals.js)
   ach: cleanUnlocked(load("ach", {})), // unlocked achievements: id -> time
@@ -97,6 +98,8 @@ export function startGame(resume = false) {
   const saved = resume ? savedProgress() : null;
   G.stats = { ...emptyStats(), lifeKills: G.life.kills, cardKinds: G.life.cards.filter((c) => UPGRADE_IDS.includes(c)).length, level: saved ? saved.level : 0 };
   G.levelHit = false;
+  G.help = !load("helpSeen", false); // the very first game on this device explains the controls first
+  if (G.help) save("helpSeen", true);
   setupGame();
   G.theme = THEMES[0];
   if (saved) {
@@ -154,6 +157,12 @@ export function pauseIfPlaying() {
 
 // Remembers the run (restarts the current level on Continue). Also called on pause and quit so a
 // run abandoned mid-level, or a page closed while paused, is never lost.
+// Closing the first-game card starts the level clock properly.
+function closeHelp() {
+  G.help = false;
+  G.rest = Math.max(G.rest, G.now + 1500);
+}
+
 function togglePause() {
   G.paused = !G.paused;
   if (G.paused) saveRun();
@@ -183,9 +192,13 @@ export function backToMenu() {
 }
 
 // ---------------------------------------------------------------- opening sequence
-export function beginIntro() {
+// The full intro plays only on the first launch on a device; after that the tap-to-start screen goes straight to the menu.
+// force: play it anyway (tests).
+export function beginIntro(force = false) {
   fx.resetFx();
   setupGame(); // the menu behind the intro shows a fresh field
+  if (!force && load("introSeen", false)) { skipIntro(); return; }
+  save("introSeen", true);
   G.screen = "intro";
   G.introFrame = 0;
   G.introFlash = 0;
@@ -317,6 +330,7 @@ export function buttons() {
     return [...top, ...tabs, { action: "menu", label: "BACK", key: "Esc", x: W / 2 - 130, y: view.b - 96, w: 260, h: 56 }];
   }
   if (G.screen === "over") return [...top, ...overButtons()];
+  if (G.help) return [...top, { action: "helpgo", label: "GOT IT, LET'S PLAY", key: "Enter", x: W / 2 - 190, y: 536, w: 380, h: 62 }];
   const list = [...top, PAUSE_BUTTON];
   if (G.paused) { // pause menu
     const bx = W / 2 - 150, y = H / 2 - 90;
@@ -349,6 +363,7 @@ function handleActions() {
     else if (a === "changename" && G.screen === "scores") askName();
     else if (a === "menu" && G.screen !== "menu" && G.screen !== "intro") backToMenu();
     else if (a === "pause" && G.screen === "game") togglePause();
+    else if (a === "helpgo" && G.screen === "game") closeHelp();
     else if (a === "resume" && G.screen === "game") G.paused = false;
     else if (a === "restart" && G.screen === "game" && G.paused) restartGame();
     else if (a === "voldown") nudgeVolume(-0.1);
@@ -818,7 +833,7 @@ export function update() {
   if (released("KeyX")) toggleMute();
   if (released("Escape") || padReleased(0, 8)) {
     if (G.screen === "intro") skipIntro();
-    else if (G.screen === "game") togglePause(); // Esc opens and closes the pause menu
+    else if (G.screen === "game") { if (G.help) closeHelp(); else togglePause(); } // Esc opens and closes the pause menu
     else if (G.screen !== "menu") backToMenu();
   }
   if (G.screen === "game" && G.paused) { // pause menu keys
@@ -862,8 +877,11 @@ export function update() {
     fx.emberFx();
     if (rand() < 0.05) addBlood({ x: view.x0 + rand() * view.w, y: view.y0 + rand() * view.h }, "blood", 5000);
   } else {
-    if (released("KeyP") || padReleased(0, 9)) togglePause();
-    if (!G.paused && G.freeze > 0) {
+    if (G.help) { // the first-game card: Enter/Space/A start playing; nothing else moves meanwhile
+      if (released("Enter", "Space") || padReleased(0, 0)) closeHelp();
+    } else if (released("KeyP") || padReleased(0, 9)) togglePause();
+    if (G.help) { loopsWant.push("rain"); updateFog(); }
+    else if (!G.paused && G.freeze > 0) {
       G.freeze--; // hit-stop: hold the frame (loops keep playing)
       loopsWant.push("rain");
     } else if (!G.paused) {

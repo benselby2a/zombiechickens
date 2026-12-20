@@ -114,4 +114,4 @@ init().catch((e) => { console.error(e); loading = false; });
 
 
 // Test hook: run n updates synchronously, start the game, read state.
-window.__zc = { G, view, FX, start, startGame, beginIntro, tick: (n = 1) => { for (let i = 0; i < n; i++) step(); } };
+window.__zc = { G, view, FX, start, startGame, beginIntro: () => beginIntro(true), tick: (n = 1) => { for (let i = 0; i < n; i++) step(); } };

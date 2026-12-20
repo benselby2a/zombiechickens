@@ -41,6 +41,10 @@ const server = http.createServer((req, res) => {
     }
     await s(() => window.__zc.tick(300));
     if ((await s(() => window.__zc.G.screen)) !== "menu") fail("intro did not end at the menu");
+    // After the first launch the intro is skipped: the tap-to-start screen goes straight to the menu.
+    await s(() => { const z = window.__zc; z.G.screen = "game"; });
+    await s(() => { window.__zc.G.screen = "menu"; });
+    if (!(await s(() => localStorage.getItem("zc_introSeen")))) fail("the intro was not remembered");
     // Enter skips the intro.
     await s(() => window.__zc.beginIntro());
     await s(() => window.__zc.tick(30));
@@ -65,6 +69,12 @@ const server = http.createServer((req, res) => {
     await page.keyboard.press("Enter");
     await s(() => window.__zc.tick(2));
     if ((await s(() => window.__zc.G.screen)) !== "game") fail("Enter did not start the game");
+    // The very first game explains the controls first and waits; Enter starts play.
+    const help = await s(() => { const { G, tick } = window.__zc; const t0 = G.player.pos.x; tick(30); return { help: G.help, still: G.player.pos.x === t0 }; });
+    if (!help.help || !help.still) fail(`first game did not show the how-to-play card: ${JSON.stringify(help)}`);
+    await page.keyboard.press("Enter");
+    await s(() => window.__zc.tick(2));
+    if (await s(() => window.__zc.G.help)) fail("Enter did not close the how-to-play card");
     await s(() => window.__zc.tick(200));
     if ((await s(() => window.__zc.G.currentlevel)) !== 0) fail("level 1 did not start");
 
@@ -201,7 +211,7 @@ const server = http.createServer((req, res) => {
     // Touch: tap starts, sticks drive the tank.
     const tp = await browser.newPage({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true });
     tp.on("pageerror", (e) => errors.push(`touch: ${e.message}`));
-    await tp.addInitScript(() => localStorage.setItem("zc_lburl", '""'));
+    await tp.addInitScript(() => { localStorage.setItem("zc_lburl", '""'); localStorage.setItem("zc_helpSeen", "true"); });
     await tp.goto(url);
     await tp.waitForFunction(() => window.__zc && window.__zc.start() !== false, null, { timeout: 15000 });
     await tp.touchscreen.tap(500, 400);

@@ -651,6 +651,28 @@ function drawOverlay() {
   if (G.currentpickup) centred(img[G.currentpickup], W / 2, H / 2, 0.5, 1.8 * ((G.crateduration - now) / 5000) - 0.4);
 }
 
+// The first-game card: what to do and how.
+function drawHelp() {
+  ctx.fillStyle = "rgba(0,0,12,0.72)";
+  ctx.fillRect(view.x0, view.y0, view.w, view.h);
+  const x = W / 2 - 400, y = 70, w = 800, h = 540;
+  roundRect(x, y, w, h, 20, "rgba(18,20,34,0.97)", "#ffd040");
+  text("HOW TO PLAY", W / 2, y + 20, "#ffd040", { font: `bold 52px ${FONT}`, align: "center", stroke: "rgba(60,30,0,0.9)" });
+  text("Zombie chickens are coming for your hutches. Stop them with your tank!", W / 2, y + 88, "#ffe08a", { font: `22px ${FONT}`, align: "center", shadow: false });
+  text("Lose all four hutches and it's game over.", W / 2, y + 120, "#ffe08a", { font: `22px ${FONT}`, align: "center", shadow: false });
+  const rows = isTouchUI()
+    ? [["DRIVE", "left stick"], ["AIM + FIRE", "right stick"], ["UPGRADES", "tap the buttons on the left"], ["PAUSE", "the pause button, top right"]]
+    : [["DRIVE", "WASD or arrow keys"], ["FIRE", "Space"], ["AIM", "Q / E or N / M"], ["UPGRADES", "keys 1, 2, 3"], ["PAUSE", "P or Esc"]];
+  rows.forEach(([k, v], i) => {
+    const yy = y + 170 + i * 38;
+    text(k, x + 190, yy, "#ffd040", { font: `bold 22px ${FONT}`, align: "right", shadow: false });
+    text(v, x + 215, yy, "white", { font: `22px ${FONT}`, shadow: false });
+  });
+  text("Every kill earns points. Spend them on Kinetic, Power or Tactics upgrades at any time.", W / 2, y + 385, "#dfe8ff", { font: `19px ${FONT}`, align: "center", shadow: false });
+  text("Drive over crates for extra lives, points, speed and bombs. Every 5th level has a boss!", W / 2, y + 415, "#dfe8ff", { font: `19px ${FONT}`, align: "center", shadow: false });
+  for (const b of buttons().filter((r) => r.action === "helpgo")) drawChoice(b, true, b.label, 26);
+}
+
 // ---------------------------------------------------------------- on-screen controls
 function drawButtons() {
   const p = G.player;
@@ -792,6 +814,7 @@ export function render(splash) {
       drawStick(touch.move, { x: view.l + 170, y: view.b - 150, label: "DRIVE" });
       drawStick(touch.aim, { x: view.r - 170, y: view.b - 150, label: "AIM & FIRE" });
     }
+    if (G.help) drawHelp();
     if (G.paused) {
       ctx.fillStyle = "rgba(0,0,12,0.55)";
       ctx.fillRect(view.x0, view.y0, view.w, view.h);
