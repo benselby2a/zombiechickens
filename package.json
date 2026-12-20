@@ -6,6 +6,7 @@
     "test": "node --disable-warning=ExperimentalWarning --test --test-reporter=dot test/unit/*.test.js",
     "test:smoke": "node test/smoke.cjs",
     "check": "npm test --silent && npm run test:smoke --silent",
+    "build:worker": "npx --yes esbuild worker/index.js --bundle --format=esm --minify-syntax --outfile=worker/dist/worker.js",
     "sw": "node tools/stamp_version.mjs && node tools/update_sw.mjs",
     "serve": "python3 -m http.server 8123"
   }

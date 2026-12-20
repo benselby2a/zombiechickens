@@ -67,3 +67,11 @@ test("API: bad input, other origins and floods are refused", async () => {
   const evil = await handle(req("GET", null, { Origin: "https://evil.test" }), env, now);
   assert.equal(evil.headers.get("Access-Control-Allow-Origin"), null); // browsers on other sites can't read it
 });
+
+test("the single-file build for the dashboard (worker/dist/worker.js) serves the API", async () => {
+  const { default: worker } = await import("../../worker/dist/worker.js");
+  const env = fakeEnv();
+  const ok = await worker.fetch(req("POST", { name: "Dist", score: 10, level: 1, kills: 3 }), env);
+  assert.equal(ok.status, 200);
+  assert.deepEqual((await (await worker.fetch(req("GET"), env)).json()).map((r) => r.name), ["Dist"]);
+});

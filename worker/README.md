@@ -2,8 +2,19 @@
 
 The game works without this; it only shows the GLOBAL tab and asks for a name once the API address is set.
 
+## Option A: in the Cloudflare dashboard (no installs)
 1. Free account at https://dash.cloudflare.com/sign-up (no card needed).
-2. From this folder (needs Node 18+):
+2. **Storage & databases > D1 SQL database > Create database**, name it `zombie-chickens`. Open it, go to **Console**, paste the contents of `schema.sql` and run it.
+3. **Workers & Pages > Create application > Start with Hello World**, name it `zombie-chickens-scores`, Deploy, then **Edit code**. Replace everything with the contents of `dist/worker.js` and Deploy.
+4. Worker **Settings > Bindings > Add > D1 database**: variable name `DB`, database `zombie-chickens`. Then **Variables and secrets > Add**: `ALLOWED_ORIGINS` = `https://benselby2a.github.io,http://localhost:8123` (type: Text), and Deploy.
+5. Open `https://<worker address>/scores` in a browser: it should show `[]`.
+6. Put the worker address in `API_URL` at the top of `js/online.js`, run `npm run check`, commit and push.
+
+`dist/worker.js` is generated: after changing `handler.js` or `js/leaderboard.js` run `npm run build:worker` and paste the new file into the dashboard (or deploy with Option B).
+
+## Option B: command line (needs Node 18+)
+1. Free account as above.
+2. From this folder:
    ```bash
    cd worker
    npx wrangler login
@@ -15,8 +26,7 @@ The game works without this; it only shows the GLOBAL tab and asks for a name on
    npx wrangler d1 execute zombie-chickens --remote --file=schema.sql
    npx wrangler deploy
    ```
-   It prints the Worker address, like `https://zombie-chickens-scores.YOURNAME.workers.dev`.
-4. Put that address in `API_URL` at the top of `js/online.js`, run `npm run check`, commit and push.
+4. Put the printed address in `API_URL` at the top of `js/online.js`, run `npm run check`, commit and push.
 
 Notes
 - Only `ALLOWED_ORIGINS` in `wrangler.toml` may call the API from a browser. Change it if the game moves.
