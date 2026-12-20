@@ -293,6 +293,6 @@ export function drawIntro() {
     ctx.fillRect(view.x0, view.y0, view.w, view.h);
   }
   if (G.introFrame > 60 && s.fadeOut < 0.3) {
-    label(isTouchUI() ? "Tap to skip" : "Press ENTER to skip", W / 2, view.b - 30, `18px ${FONT}`, "#ffffff", 0.45);
+    label(isTouchUI() ? "Tap anywhere to skip" : "Click or press ENTER to skip", W / 2, view.b - 30, `18px ${FONT}`, "#ffffff", 0.45);
   }
 }

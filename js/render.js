@@ -377,18 +377,6 @@ function drawHutch(h, op, hut, hutHit) {
   const tone = [null, [0.3, 0.25, 0.22], [0.38, 0.34, 0.3], [0.45, 0.42, 0.4]][h.lives];
   const base = h.hit > 0 ? hutHit : tone ? tinted(img.hut, ...tone) : hut;
   centred(base, x, y, h.scale, op, h.angle);
-  if (h.shield) { // shield card: a faint bubble
-    ctx.save();
-    ctx.globalAlpha = (0.35 + 0.15 * Math.sin(G.now / 220 + h.pos.y)) * op;
-    ctx.strokeStyle = "#8fd8ff";
-    ctx.fillStyle = "rgba(120,200,255,0.12)";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.ellipse(x, y + 4, 86, 74, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  }
   if (h.lives <= 3) { // cracks
     ctx.save();
     ctx.globalAlpha = op * 0.7;

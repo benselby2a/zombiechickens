@@ -48,6 +48,13 @@ const server = http.createServer((req, res) => {
     await s(() => window.__zc.tick(2));
     if ((await s(() => window.__zc.G.screen)) !== "menu") fail("Enter did not skip the intro");
 
+    // A click or tap skips the intro too.
+    await s(() => window.__zc.beginIntro());
+    await s(() => window.__zc.tick(30));
+    await page.mouse.click(400, 300);
+    await s(() => window.__zc.tick(2));
+    if ((await s(() => window.__zc.G.screen)) !== "menu") fail("a click did not skip the intro");
+
     await page.keyboard.press("KeyX");
     await s(() => window.__zc.tick(2));
     if ((await s(() => localStorage.getItem("zc_muted"))) !== "true") fail("X did not mute (or mute was not saved)");

@@ -11,7 +11,7 @@ test("nothing is unlocked by an empty run, and ids are unique", () => {
 test("each achievement unlocks at its threshold and only once", () => {
   const cases = {
     lvl5: { level: 5 }, lvl10: { level: 10 }, lvl15: { level: 15 }, boss: { bossKills: 1 }, fastboss: { fastBoss: true },
-    flawless: { cleanStreak: 3 }, combo: { maxCombo: 30 }, cards: { cardKinds: 7 }, kills: { lifeKills: 500 }, daily: { dailyDone: true },
+    flawless: { cleanStreak: 3 }, combo: { maxCombo: 30 }, cards: { cardKinds: 3 }, kills: { lifeKills: 500 }, daily: { dailyDone: true },
   };
   for (const a of ACHIEVEMENTS) {
     const below = emptyStats();

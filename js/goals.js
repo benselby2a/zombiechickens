@@ -12,7 +12,7 @@ export const ACHIEVEMENTS = [
   { id: "fastboss", name: "QUICK PLUCK", desc: "Defeat a boss within 20 seconds", test: (s) => s.fastBoss },
   { id: "flawless", name: "UNTOUCHABLE", desc: "Clear 3 levels in a row without a hutch being hit", test: (s) => s.cleanStreak >= 3 },
   { id: "combo", name: "COMBO KING", desc: "Reach a 30 kill combo (x4 score)", test: (s) => s.maxCombo >= 30 },
-  { id: "cards", name: "COLLECTOR", desc: "Buy every kind of upgrade card", test: (s) => s.cardKinds >= 7 },
+  { id: "cards", name: "ARMOURY", desc: "Buy Kinetic, Power and Tactics upgrades", test: (s) => s.cardKinds >= 3 },
   { id: "kills", name: "EXTERMINATOR", desc: "Squash 500 zombies in total", test: (s) => s.lifeKills >= 500 },
   { id: "daily", name: "DAILY DRIVER", desc: "Finish a daily run", test: (s) => s.dailyDone },
 ];

@@ -9,7 +9,6 @@ import { planWaves } from "./waves.js";
 import { enabled as onlineEnabled, loadBoard, askName, submitRun } from "./online.js";
 import { dayKey } from "./leaderboard.js";
 import { emptyStats, newlyUnlocked, cleanUnlocked } from "./goals.js";
-import { applyCard, splashRadius, splashDamage } from "./cards.js";
 import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune, hitStop, comboMultiplier, zigStep, crateSpot } from "./entities.js";
 import { down, released, pad, padDown, padReleased } from "./input.js";
 import { touch, stickVector, takeActions, isTouchUI } from "./touch.js";
@@ -100,7 +99,7 @@ export function startGame(resume = false, daily = false) {
   const saved = resume && !daily ? savedProgress() : null;
   seedSpawns(daily ? dayKey(Date.now()) : null); // the daily run meets the same enemies for everyone that day
   G.daily = daily ? dayKey(Date.now()) : null;
-  G.stats = { ...emptyStats(), lifeKills: G.life.kills, cardKinds: G.life.cards.length, level: saved ? saved.level : 0 };
+  G.stats = { ...emptyStats(), lifeKills: G.life.kills, cardKinds: G.life.cards.filter((c) => UPGRADE_IDS.includes(c)).length, level: saved ? saved.level : 0 };
   G.levelHit = false;
   setupGame();
   G.theme = THEMES[0];
@@ -363,12 +362,13 @@ function handleActions() {
 // Upgrades can be bought at any time in a level, as in the original (cost: cards.js / COST table).
 function buyUpgrade(i) {
   const id = UPGRADE_IDS[i];
-  if (G.paused || !applyCard(id, G.player, G.hutches)) { if (!G.paused) playCue("squash"); return; } // can't afford it: a dull thud
+  if (G.paused) return;
+  if (!G.player.canUpgrade(i) || !G.player.upgrade(i)) { if (G.player.weapon.levels()[i] < 8) playCue("squash"); return; } // can't afford it: a dull thud
   playCue("upgrade");
   playCue(id);
   G.scrolling[i].show(G.now, 3000);
   if (!G.life.cards.includes(id)) { G.life.cards.push(id); saveLife(); }
-  G.stats.cardKinds = G.life.cards.length;
+  G.stats.cardKinds = G.life.cards.filter((c) => UPGRADE_IDS.includes(c)).length;
   checkGoals();
 }
 
@@ -647,29 +647,12 @@ function shellCollisions() {
         fx.hitFx(hit);
       }
       if (s.passthrough <= 0) s.alive = false;
-      splashBurst(hit, s, e);
       playCue(s.hitsnd, 0.1);
       addExplosion(hit, 5, 30, 1000, "exp");
       addBlood(hit, "blood", 5000);
       break;
     }
   }
-}
-
-// Splash card: a shell that hits also hurts the chickens around the impact.
-function splashBurst(at, s, target) {
-  const r = splashRadius(G.player);
-  if (!r) return;
-  const enemies = G.egen.enemies;
-  const n = enemies.length; // chicks from a splitter killed here are added after this point
-  for (let j = 0; j < n; j++) {
-    const o = enemies[j];
-    if (!o || !o.alive || o === target || !near(o.pos, at, r)) continue;
-    const snd = G.egen.hitEnemy(j, splashDamage(s.dmg));
-    if (snd) enemyKilled(o, snd, o.pos, 15);
-    else o.flash = 6;
-  }
-  fx.ring(at.x, at.y, r, "255,190,90", 16);
 }
 
 // The tank squashes chicks it drives over.
@@ -739,12 +722,7 @@ function hutchCollisions() {
       if (!hit) continue;
       G.egen.killEnemy(i);
       countKill(e);
-      if (!h.loseLife(e.damage)) { // a shield took the hit
-        fx.ring(hit.x, hit.y, 110, "120,200,255", 24);
-        fx.addShake(3);
-        playCue("squash");
-        return;
-      }
+      h.loseLife(e.damage);
       h.hit = 12;
       G.levelHit = true;
       fx.hutchHitFx(hit);

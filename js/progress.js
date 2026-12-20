@@ -9,8 +9,6 @@ export function makeSave(levelIndex, player, hutches) {
     points: player.points,
     up: player.weapon.levels(),
     lives: hutches.map((h) => Math.max(0, h.lives)),
-    perks: { ...player.perks },
-    shield: hutches.map((h) => (h.shield ? 1 : 0)),
   };
 }
 
@@ -23,11 +21,7 @@ export function validSave(s, levelCount, hutchCount = 4) {
   if (!Array.isArray(s.up) || s.up.length !== 3 || !s.up.every((v) => Number.isInteger(v) && v >= 1 && v <= MAX_UPGRADE)) return null;
   if (!Array.isArray(s.lives) || s.lives.length !== hutchCount || !s.lives.every((v) => Number.isInteger(v) && v >= 0 && v <= 4)) return null;
   if (s.lives.every((v) => v === 0)) return null;
-  // Card perks came later: older saves have none.
-  const perk = (v) => (Number.isInteger(v) && v >= 0 && v <= 3 ? v : 0);
-  const perks = { speed: perk(s.perks && s.perks.speed), splash: perk(s.perks && s.perks.splash) };
-  const shield = Array.isArray(s.shield) && s.shield.length === hutchCount ? s.shield.map((v) => (v ? 1 : 0)) : new Array(hutchCount).fill(0);
-  return { level: s.level, score: s.score, points: s.points, up: [...s.up], lives: [...s.lives], perks, shield };
+  return { level: s.level, score: s.score, points: s.points, up: [...s.up], lives: [...s.lives] };
 }
 
 // Puts a save back onto a fresh player and hutches.
@@ -39,9 +33,7 @@ export function applySave(s, player, hutches) {
   player.restock();
   player.score = s.score;
   player.points = s.points;
-  player.perks = { ...s.perks };
-  player.maxspeed += 0.4 * s.perks.speed;
-  hutches.forEach((h, i) => { h.lives = s.lives[i]; h.alive = h.lives > 0; h.shield = s.shield[i]; });
+  hutches.forEach((h, i) => { h.lives = s.lives[i]; h.alive = h.lives > 0; });
 }
 
 // ---------------------------------------------------------------- high score table

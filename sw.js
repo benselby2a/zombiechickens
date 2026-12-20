@@ -11,7 +11,6 @@ const PRECACHE = [
   "favicon.ico",
   "js/assets.js",
   "js/audio.js",
-  "js/cards.js",
   "js/collision.js",
   "js/config.js",
   "js/entities.js",
