@@ -10,9 +10,9 @@ import { view } from "./view.js";
 import { FX } from "./fx.js";
 import { canFullscreen, isFullscreen } from "./fullscreen.js";
 import * as rfx from "./render_fx.js";
+import { drawEdgeDecor } from "./render_edge.js";
 import { comboMultiplier } from "./entities.js";
 import { enabled as onlineEnabled, board, playerName } from "./online.js";
-import { ACHIEVEMENTS } from "./goals.js";
 import { themeFor } from "./themes.js";
 import { VERSION } from "./version.js";
 import { drawTankEyes } from "./tank_art.js";
@@ -88,13 +88,13 @@ function drawFogPass() {
   const k = age < FOG_PASS.peak ? 1 - (age - FOG_PASS.start) / (FOG_PASS.peak - FOG_PASS.start) : -(age - FOG_PASS.peak) / (FOG_PASS.end - FOG_PASS.peak);
   const x = cx + k * (0.5 * w + half); // wall centre: right of the screen, then centred, then gone to the left
   const g = ctx.createLinearGradient(x - half, 0, x + half, 0);
-  for (const [t, a] of [[0, 0], [0.12, 0.35], [0.28, 0.93], [0.72, 0.93], [0.88, 0.35], [1, 0]]) g.addColorStop(t, `rgba(205,214,224,${a})`);
+  for (const [t, a] of [[0, 0], [0.12, 0.25], [0.28, 0.66], [0.72, 0.66], [0.88, 0.25], [1, 0]]) g.addColorStop(t, `rgba(205,214,224,${a})`);
   ctx.save();
   ctx.fillStyle = g;
   ctx.fillRect(view.x0, view.y0, view.w, view.h);
   const fog = tinted(img.fog, 0.88, 0.9, 0.94); // wisps riding the front and the body of the wall
   for (const off of [-0.85, -0.45, 0, 0.45, 0.85]) {
-    ctx.globalAlpha = off === 0 ? 0.9 : 0.75;
+    ctx.globalAlpha = off === 0 ? 0.6 : 0.5;
     centred(fog, x + off * w, H / 2 + 40 * Math.sin(G.now / 700 + off * 5), 7);
   }
   ctx.restore();
@@ -215,34 +215,14 @@ function drawMenuStage() {
 }
 
 // High scores: the best run in detail, then the top few.
-const TAB_NAMES = { local: "MINE", global: "GLOBAL", goals: "GOALS" };
+const TAB_NAMES = { local: "MINE", global: "GLOBAL" };
 
 function drawScores() {
   text("HIGH SCORES", W / 2, 20, "#ffd040", { font: `bold 60px ${FONT}`, align: "center", stroke: "rgba(60,30,0,0.9)" });
   for (const b of buttons().filter((x) => x.tab)) drawTab(b, TAB_NAMES[b.tab], b.tab === G.scoresTab);
   if (G.scoresTab === "global") drawBoard();
-  else if (G.scoresTab === "goals") drawGoals();
   else drawLocal();
   for (const b of buttons().filter((x) => x.action === "menu")) drawChoice(b, false, b.label, 26);
-}
-
-// Achievements: unlocked ones glow, locked ones show what to do.
-function drawGoals() {
-  const done = ACHIEVEMENTS.filter((a) => G.ach[a.id]).length;
-  text(`${done} of ${ACHIEVEMENTS.length} unlocked`, W / 2, 180, "#ffe08a", { font: `24px ${FONT}`, align: "center" });
-  ACHIEVEMENTS.forEach((a, i) => {
-    const col = i % 2, row = Math.floor(i / 2);
-    const x = W / 2 - 430 + col * 440, y = 212 + row * 80, w = 420, h = 70;
-    const got = !!G.ach[a.id];
-    roundRect(x, y, w, h, 14, got ? "rgba(70,55,10,0.8)" : "rgba(0,0,0,0.55)", got ? "#ffd040" : "rgba(255,255,255,0.25)");
-    ctx.beginPath();
-    ctx.arc(x + 38, y + h / 2, 22, 0, Math.PI * 2);
-    ctx.fillStyle = got ? "#ffd040" : "rgba(255,255,255,0.12)";
-    ctx.fill();
-    text(got ? "✔" : "?", x + 38, y + h / 2 - 17, got ? "#3a2a00" : "rgba(255,255,255,0.5)", { font: `bold 28px ${FONT}`, align: "center", shadow: false });
-    text(a.name, x + 76, y + 8, got ? "#ffd040" : "#9aa3b8", { font: `bold 24px ${FONT}`, shadow: false });
-    text(a.desc, x + 76, y + 40, got ? "#ffffff" : "#7f889c", { font: `17px ${FONT}`, shadow: false });
-  });
 }
 
 const date = (d) => (d ? new Date(d).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "-");
@@ -463,20 +443,6 @@ function drawSurgeWarning() {
   text("SURGE INCOMING!", W / 2, H * 0.3, "#ff5040", { font: `bold 44px ${FONT}`, align: "center", alpha: pulse + 0.3, stroke: "rgba(40,0,0,0.9)" });
 }
 
-// Slides in from the right when an achievement unlocks.
-function drawToast() {
-  if (!G.toastCur) return;
-  const a = ACHIEVEMENTS.find((x) => x.id === G.toastCur);
-  if (!a) return;
-  const age = G.now - G.toastStart, left = G.toastEnd - G.now;
-  const slide = 1 - Math.pow(1 - clamp01(Math.min(age, left) / 350), 3);
-  const w = 380, h = 78, x = view.r - w - 14 + (1 - slide) * (w + 30), y = view.t + 76;
-  roundRect(x, y, w, h, 14, "rgba(40,32,6,0.95)", "#ffd040");
-  text("ACHIEVEMENT UNLOCKED", x + 18, y + 8, "#ffd040", { font: `bold 15px ${FONT}`, shadow: false });
-  text(a.name, x + 18, y + 28, "#ffffff", { font: `bold 26px ${FONT}`, shadow: false });
-  text(a.desc, x + 18, y + 58, "#dfe8ff", { font: `14px ${FONT}`, shadow: false });
-}
-
 // Banner after the last enemy of a level is gone.
 function drawLevelClear() {
   const age = G.now - G.clearAt;
@@ -544,6 +510,7 @@ function drawField() {
     ctx.fillRect(view.x0, view.y1 - b, view.w, b);
   }
   ctx.restore();
+  drawEdgeDecor(ctx);
   rfx.drawDecals();
   rfx.drawGroundFx();
   drawBlood();
@@ -829,7 +796,6 @@ export function render(splash) {
     drawHud();
     drawLevelBar();
     drawBossBar();
-    drawToast();
       drawSurgeWarning();
     drawCombo();
     drawOverlay();

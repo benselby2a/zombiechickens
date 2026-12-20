@@ -21,7 +21,6 @@ Static site, no build step: GitHub Pages serves `main` from the repo root. Singl
 | `js/view.js` | the visible area: the 1280x720 world is always fully shown, and the view grows past it to fill any window shape. UI anchors to `view.l/r/t/b`. Pure, unit tested. |
 | `js/fx.js` | effects state (particles, smoke, rings, floating text, scorch marks, lights, screen shake) and event helpers like `killFx`. Pure, unit tested. |
 | `js/waves.js` | level pacing: `planWaves(level, total)` gives calm trickles and warned surges from one corner (two from level 10); `spawnWaves` in game.js walks it. Pure, unit tested. |
-| `js/goals.js` | achievements (`ACHIEVEMENTS`, `newlyUnlocked`, `emptyStats`). Device-only (localStorage `zc_ach`, `zc_life`), never synced to Cloudflare. Pure, unit tested. |
 | `js/leaderboard.js` | rules for the shared leaderboard: `cleanName`, `isRude`, `validEntry` (plausibility checks). Used by the game and the Worker. Pure, unit tested. |
 | `js/online.js` | client for the leaderboard API (`API_URL`, empty until deployed; `zc_lburl` overrides for tests): `submitRun`, `loadBoard`, `askName`. Fails quietly. |
 | `worker/` | the Cloudflare Worker + D1 leaderboard server (`handler.js` tested in Node with `node:sqlite`; `README.md` has the deploy steps). Not part of the site or the service worker. |
@@ -67,6 +66,6 @@ The tank is drawn in code (`js/tank_art.js`: cartoon base, turret and googly eye
 ## Deliberate changes from the original
 Fire is on Space/Shift, not Ctrl (Ctrl+W/N close or open browser windows). Gamepad and touch sticks no longer reset keyboard steering. Every shell can hit per frame (the original allowed one hit per frame). Shells spawn along their own direction. Upgrades are bought mid-level (keys 1-3 or buttons) and, as in the original, need one point more than the price (the price is what is charged). The last level repeats instead of going quiet. Explosion particles keep a fixed spin. Blood cleanup no longer skips items. Collision scans only the overlapping region (results match the original full scan; see the unit test).
 
-## Achievements, worker schema
-Achievements (`js/goals.js`, GOALS tab on the high scores screen) are device-only. High scores tabs: MINE / GLOBAL / GOALS (keys L, G, left/right); GLOBAL appears only when the API address is set. Worker: `WORKER_VERSION` 5; the `day` column in D1 is unused now (normal runs have `day` NULL). Credits are on the menu footer and in README.
+## High scores, worker schema
+High scores tabs: MINE / GLOBAL (keys L, G, left/right); GLOBAL appears only when the API address is set. Worker: `WORKER_VERSION` 5; the `day` column in D1 is unused (normal runs have `day` NULL). Credits are on the menu footer and in README.
 Unique names: the first device to post under a name owns it (`names` table, owner = salted hash of the device's random `zc_device` id). `GET /names?name=&device=` says whether a name is free and suggests `ben1`; a taken name on POST gets 409 with a suggestion and `askName` re-prompts. `WORKER_VERSION` 4 needs `worker/migrate_003_names.sql` run in D1 first.

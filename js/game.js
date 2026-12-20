@@ -7,7 +7,6 @@ import { load, save } from "./storage.js";
 import { spriteMatrix, texturesCollide } from "./collision.js";
 import { planWaves } from "./waves.js";
 import { enabled as onlineEnabled, loadBoard, askName, submitRun } from "./online.js";
-import { emptyStats, newlyUnlocked, cleanUnlocked } from "./goals.js";
 import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune, hitStop, comboMultiplier, zigStep, crateSpot } from "./entities.js";
 import { down, released, pad, padDown, padReleased } from "./input.js";
 import { touch, stickVector, takeActions, isTouchUI } from "./touch.js";
@@ -26,12 +25,7 @@ export const G = {
   comboAt: 0,
   waveFor: null, waves: [], waveI: 0, waveLeft: -1, waveAt: 0, // this level's spawn timeline (js/waves.js) and where it is
   help: false, // the first-game HOW TO PLAY card is open (the game waits until it is dismissed)
-  scoresTab: "local", // high scores screen: "local" | "global" | "goals"
-  stats: emptyStats(), // what this run has done, for achievements (js/goals.js)
-  ach: cleanUnlocked(load("ach", {})), // unlocked achievements: id -> time
-  life: { kills: 0, cards: [], ...load("life", {}) }, // lifetime totals kept on this device
-  levelHit: false, // a hutch was hit during the current level
-  toasts: [], toastCur: null, toastStart: 0, toastEnd: 0, // unlock banners waiting / showing
+  scoresTab: "local", // high scores screen: "local" | "global"
   warn: null, // corners about to surge (drives the warning glow and text)
   freeze: 0, // frames of hit-stop left: the simulation holds still for a moment on a big hit
   hurtAt: -1e9, // when a hutch last took damage (red edge pulse)
@@ -96,8 +90,6 @@ export const savedProgress = () => validSave(load("progress", null), LEVELS.leng
 // resume: continue from the saved level instead of level 1.
 export function startGame(resume = false) {
   const saved = resume ? savedProgress() : null;
-  G.stats = { ...emptyStats(), lifeKills: G.life.kills, cardKinds: G.life.cards.filter((c) => UPGRADE_IDS.includes(c)).length, level: saved ? saved.level : 0 };
-  G.levelHit = false;
   G.help = !load("helpSeen", false); // the very first game on this device explains the controls first
   if (G.help) save("helpSeen", true);
   setupGame();
@@ -115,31 +107,9 @@ export function startGame(resume = false) {
   playMusic("happygame");
 }
 
-// ---------------------------------------------------------------- achievements
-const saveLife = () => save("life", G.life);
-
-function checkGoals() {
-  const ids = newlyUnlocked(G.ach, G.stats);
-  if (!ids.length) return;
-  for (const id of ids) { G.ach[id] = Date.now(); G.toasts.push(id); }
-  save("ach", G.ach);
-  playCue("upgrade 2");
-}
-
-// One unlock banner at a time, each for a few seconds.
-function updateToasts() {
-  if (G.toastCur && G.now > G.toastEnd) G.toastCur = null;
-  if (!G.toastCur && G.toasts.length) {
-    G.toastCur = G.toasts.shift();
-    G.toastStart = G.now;
-    G.toastEnd = G.now + 3800;
-  }
-}
-
 // Saves the run's score if it beats the stored best. Called once when a run ends.
 function recordBest() {
   const p = G.player;
-  saveLife();
   G.newBest = false;
   if (p.score <= 0) return;
   G.newBest = p.score > (G.runs[0] ? G.runs[0].score : 0);
@@ -169,7 +139,6 @@ function togglePause() {
 }
 
 function saveRun() {
-  if (G.screen === "game") saveLife();
   if (G.screen === "game" && G.currentlevel >= 1 && G.hutches.some((h) => h.alive)) {
     save("progress", makeSave(G.currentlevel, G.player, G.hutches));
   }
@@ -273,8 +242,8 @@ export function layoutButtons() {
   MUTE_BUTTON.y = FULLSCREEN_BUTTON.y = PAUSE_BUTTON.y = view.t + 8;
 }
 // High scores screen: your own runs, or (once the shared leaderboard is set up) everyone's.
-// High scores tabs, in order. TODAY and GLOBAL need the leaderboard; MINE and GOALS (achievements) never do.
-export const scoreTabs = () => (onlineEnabled() ? ["local", "global", "goals"] : ["local", "goals"]);
+// High scores tabs, in order. GLOBAL needs the leaderboard; MINE never does.
+export const scoreTabs = () => (onlineEnabled() ? ["local", "global"] : ["local"]);
 
 function openScores() {
   G.screen = "scores";
@@ -381,9 +350,6 @@ function buyUpgrade(i) {
   playCue("upgrade");
   playCue(id);
   G.scrolling[i].show(G.now, 3000);
-  if (!G.life.cards.includes(id)) { G.life.cards.push(id); saveLife(); }
-  G.stats.cardKinds = G.life.cards.filter((c) => UPGRADE_IDS.includes(c)).length;
-  checkGoals();
 }
 
 const KEYS = {
@@ -469,19 +435,12 @@ function manageGame() {
       playCue("levelup");
       G.clearAt = G.now;
       fx.confettiFx(W, H);
-      if (G.currentlevel >= 0) {
-        G.stats.cleanStreak = G.levelHit ? 0 : G.stats.cleanStreak + 1;
-        checkGoals();
-      }
     } else if (G.rest < G.now) {
       G.rest = -1;
       if (G.currentlevel < G.levels.length - 1) G.currentlevel++;
       else G.levels[G.currentlevel] = new Level(lvl.maxenemy, lvl.enemyspeed); // last level repeats
       G.egen.setupEnemies(level().maxenemy, level().enemyspeed);
       G.theme = themeFor(G.currentlevel, level().bossAt >= 0);
-      G.levelHit = false;
-      G.stats.level = Math.max(G.stats.level, G.currentlevel + 1);
-      checkGoals();
       if (G.currentlevel >= 1) save("progress", makeSave(G.currentlevel, G.player, G.hutches));
     }
   } else {
@@ -524,7 +483,6 @@ function spawnWaves(lvl) {
     lvl.currentenemy++;
     spawned++;
     if (e.boss) {
-      e.born = G.now;
       G.bossAlert = G.now + 3000;
       fx.addShake(6);
       playCue("siren");
@@ -606,14 +564,6 @@ function markKill(e) {
   G.combo = G.now - G.comboAt < 1600 ? G.combo + 1 : 1;
   G.comboAt = G.now;
   fx.corpse(e);
-  G.life.kills++;
-  G.stats.lifeKills = G.life.kills;
-  G.stats.maxCombo = Math.max(G.stats.maxCombo, G.combo);
-  if (e.boss) {
-    G.stats.bossKills++;
-    if (G.now - (e.born ?? G.now) < 20000) G.stats.fastBoss = true;
-  }
-  checkGoals();
 }
 
 // Chicks from a splitter are extra: only the level's own enemies count towards finishing it.
@@ -738,7 +688,6 @@ function hutchCollisions() {
       countKill(e);
       h.loseLife(e.damage);
       h.hit = 12;
-      G.levelHit = true;
       fx.hutchHitFx(hit);
       G.freeze = Math.max(G.freeze, 3);
       G.hurtAt = G.now;
@@ -891,7 +840,6 @@ export function update() {
       moveAll();
       updateFog();
       expireBanners();
-      updateToasts();
       collisions();
       updateParticles();
       loopsWant.push("rain");
