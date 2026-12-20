@@ -621,7 +621,7 @@ function enemyKilled(e, sound, hit, crateChance) {
     for (const c of kids) { const m = mask(img[c.tex]); c.mat = spriteMatrix(m.w, m.h, c.angle, c.scale, c.pos.x, c.pos.y); }
     fx.ring(e.pos.x, e.pos.y, 90, "190,120,255", 22);
   }
-  if (inField(e)) dropCrate(hit, e.boss ? 100 : crateChance); // bosses always drop a crate
+  if (inField(e)) dropCrate(hit, e.boss ? 100 : e.bonus ? 0 : crateChance); // bosses always drop a crate, splitter chicks (bonus) never do
 }
 
 // Every live shell can hit one enemy per update (the original stopped at one hit per frame).
