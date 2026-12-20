@@ -326,15 +326,16 @@ function drawBoardRows() {
         const nx = xs[1] + ctx.measureText(r.name).width + 14; // right after the name
         ctx.restore();
         roundRect(nx, y + 3, 46, 22, 11, "#8cf08c");
-        text("YOU", nx + 23, y + 6, "#103a14", { font: `bold 15px ${FONT}`, align: "center", shadow: false });
+        text("YOU", nx + 23, y + 14, "#103a14", { font: `bold 15px ${FONT}`, align: "center", shadow: false, baseline: "middle" });
       }
       const c = mine ? "#b8ffb8" : i === 0 ? "#ffd040" : "#ffffff";
-      const f = { font: `${mine ? "bold " : ""}22px ${FONT}` };
-      text(String(i + 1), xs[0], y, c, { ...f, align: "center" });
-      text(r.name, xs[1], y, c, { ...f, align: "left" });
-      text(String(r.score), xs[2], y, c, { ...f, align: "right" });
-      text(String(r.level), xs[3], y, c, { ...f, align: "center" });
-      text(String(r.kills), xs[4], y, c, { ...f, align: "center" });
+      const f = { font: `${mine ? "bold " : ""}22px ${FONT}`, baseline: "middle" };
+      const ty = y + 14;
+      text(String(i + 1), xs[0], ty, c, { ...f, align: "center" });
+      text(r.name, xs[1], ty, c, { ...f, align: "left" });
+      text(String(r.score), xs[2], ty, c, { ...f, align: "right" });
+      text(String(r.level), xs[3], ty, c, { ...f, align: "center" });
+      text(String(r.kills), xs[4], ty, c, { ...f, align: "center" });
     });
   }
 }
