@@ -643,8 +643,16 @@ function drawButtons() {
   const p = G.player;
   for (const b of buttons()) {
     if (b.action === "pause") {
-      roundRect(b.x, b.y, b.w, b.h, 12, "rgba(0,0,0,0.5)", "rgba(255,255,255,0.7)");
-      text(G.paused ? "▶" : "II", b.x + b.w / 2, b.y + 6, "white", { font: `bold 30px ${FONT}`, align: "center" });
+      iconButton(b, (cx, cy) => {
+        if (G.paused) { // play triangle
+          ctx.beginPath();
+          ctx.moveTo(cx - 8, cy - 12); ctx.lineTo(cx + 12, cy); ctx.lineTo(cx - 8, cy + 12);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else { // two rounded bars
+          roundRect(cx - 12, cy - 12, 8, 24, 3, "white");
+          roundRect(cx + 4, cy - 12, 8, 24, 3, "white");
+        }
+      });
     } else if (b.pm) { // pause menu items
       const main = b.action === "resume";
       roundRect(b.x, b.y, b.w, b.h, 14, main ? "rgba(255,140,30,0.88)" : "rgba(20,24,40,0.85)", "white");
