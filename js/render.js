@@ -108,13 +108,14 @@ function controlsStrip() {
 // A big menu-style button (main = the orange default choice).
 function drawChoice(b, main, label, size = 28) {
   roundRect(b.x, b.y, b.w, b.h, 14, main ? "rgba(255,140,30,0.92)" : "rgba(16,16,26,0.94)", main ? "white" : "rgba(255,255,255,0.45)");
-  text(label, b.x + b.w / 2, b.y + (isTouchUI() ? 16 : 14), "white", { font: `${size}px ${FONT}`, align: "center" });
-  if (!isTouchUI()) text(b.key, b.x + b.w - 14, b.y + 24, "rgba(255,255,255,0.6)", { align: "right", font: `15px ${FONT}`, shadow: false });
+  const mid = b.y + b.h / 2 + 1; // text is centred vertically in every button
+  text(label, b.x + b.w / 2, mid, "white", { font: `${size}px ${FONT}`, align: "center", baseline: "middle" });
+  if (!isTouchUI()) text(b.key, b.x + b.w - 14, mid + 2, "rgba(255,255,255,0.6)", { align: "right", font: `15px ${FONT}`, shadow: false, baseline: "middle" });
 }
 
 function drawTab(b, label, on) {
   roundRect(b.x, b.y, b.w, b.h, 12, on ? "rgba(255,140,30,0.92)" : "rgba(16,16,26,0.85)", on ? "white" : "rgba(255,255,255,0.45)");
-  text(label, b.x + b.w / 2, b.y + 10, "white", { font: `24px ${FONT}`, align: "center" });
+  text(label, b.x + b.w / 2, b.y + b.h / 2 + 1, "white", { font: `24px ${FONT}`, align: "center", baseline: "middle" });
 }
 
 // ---------------------------------------------------------------- screens
@@ -265,7 +266,7 @@ function drawBoard() {
   const b = buttons().find((x) => x.action === "changename");
   if (b) {
     roundRect(b.x, b.y, b.w, b.h, 12, "rgba(16,16,26,0.85)", "rgba(255,255,255,0.45)");
-    text(`NAME: ${playerName() || "not set"}  (change)`, b.x + b.w / 2, b.y + 11, "white", { font: `20px ${FONT}`, align: "center" });
+    text(`NAME: ${playerName() || "not set"}  (change)`, b.x + b.w / 2, b.y + b.h / 2 + 1, "white", { font: `20px ${FONT}`, align: "center", baseline: "middle" });
   }
 }
 
@@ -668,8 +669,8 @@ function drawButtons() {
     } else if (b.pm) { // pause menu items
       const main = b.action === "resume";
       roundRect(b.x, b.y, b.w, b.h, 14, main ? "rgba(255,140,30,0.88)" : "rgba(20,24,40,0.85)", "white");
-      text(b.label, b.x + b.w / 2, b.y + (b.key ? 8 : 10), "white", { font: `${b.label.length === 1 ? 34 : 26}px ${FONT}`, align: "center" });
-      if (b.key && !isTouchUI()) text(`press ${b.key}`, b.x + b.w / 2, b.y + 36, "rgba(255,255,255,0.7)", { font: `14px ${FONT}`, align: "center", shadow: false });
+      text(b.label, b.x + b.w / 2, b.y + b.h / 2 + 1, "white", { font: `${b.label.length === 1 ? 34 : 26}px ${FONT}`, align: "center", baseline: "middle" });
+      if (b.key && !isTouchUI()) text(b.key, b.x + b.w - 12, b.y + b.h / 2 + 3, "rgba(255,255,255,0.6)", { font: `14px ${FONT}`, align: "right", shadow: false, baseline: "middle" });
     } else if (b.action.startsWith("upgrade")) {
       const i = Number(b.action.slice(7));
       const lv = p.weapon.levels()[i];
@@ -678,7 +679,7 @@ function drawButtons() {
       ctx.save();
       ctx.globalAlpha = ok ? 1 : 0.45;
       roundRect(b.x, b.y, b.w, b.h, 12, ok ? "rgba(255,140,30,0.85)" : "rgba(0,0,0,0.5)", "white");
-      text(label, b.x + b.w / 2, b.y + 15, "white", { font: `22px ${FONT}`, align: "center" });
+      text(label, b.x + b.w / 2, b.y + b.h / 2 + 1, "white", { font: `22px ${FONT}`, align: "center", baseline: "middle" });
       if (ok && !isTouchUI()) drawKeyHint(b, i + 1);
       ctx.restore();
     }
@@ -686,7 +687,7 @@ function drawButtons() {
 }
 
 function drawKeyHint(b, n) { // the number key that buys this upgrade
-  text(String(n), b.x + b.w - 20, b.y + 15, "#ffe060", { font: `bold 22px ${FONT}`, align: "center", shadow: false });
+  text(String(n), b.x + b.w - 20, b.y + b.h / 2 + 1, "#ffe060", { font: `bold 22px ${FONT}`, align: "center", shadow: false, baseline: "middle" });
 }
 
 function iconButton(b, draw) {
