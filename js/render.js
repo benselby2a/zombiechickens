@@ -76,21 +76,27 @@ function drawBlood() {
 }
 
 // Drifting fog. In play it is capped lower and sits under the lighting so lights cut through it.
-// Between levels a thick bank of fog rolls across the field, covering it just as the theme changes.
-const FOG_PASS = { start: 2000, peak: 5000, end: 6400 }; // ms after the level was cleared (the theme switches at 5000)
+// Between levels a wall of fog rolls across the field from right to left, hiding nearly everything as it
+// passes: it is thickest over the whole screen at the moment the theme changes (5000 ms after the clear).
+const FOG_PASS = { start: 2000, peak: 5000, end: 7400 }; // ms after the level was cleared
 function drawFogPass() {
   if (G.screen !== "game" || G.currentlevel < 0) return;
   const age = G.now - G.clearAt;
   if (age < FOG_PASS.start || age > FOG_PASS.end) return;
-  const k = age < FOG_PASS.peak ? (age - FOG_PASS.start) / (FOG_PASS.peak - FOG_PASS.start) : 1 - (age - FOG_PASS.peak) / (FOG_PASS.end - FOG_PASS.peak);
-  const a = Math.sin((Math.PI / 2) * clamp01(k)); // 0 -> 1 as it rolls in, back to 0 as it clears
-  const prog = (age - FOG_PASS.start) / (FOG_PASS.end - FOG_PASS.start); // 0..1 across the whole pass
-  const drift = view.w * 0.9 * (0.5 - prog); // the banks slide right to left
-  const fog = tinted(img.fog, 0.85, 0.88, 0.92);
+  const w = view.w, half = 1.1 * w; // the wall is 2.2 screens wide, so at its centre the whole view is inside it
+  const cx = (view.x0 + view.x1) / 2;
+  const k = age < FOG_PASS.peak ? 1 - (age - FOG_PASS.start) / (FOG_PASS.peak - FOG_PASS.start) : -(age - FOG_PASS.peak) / (FOG_PASS.end - FOG_PASS.peak);
+  const x = cx + k * (0.5 * w + half); // wall centre: right of the screen, then centred, then gone to the left
+  const g = ctx.createLinearGradient(x - half, 0, x + half, 0);
+  for (const [t, a] of [[0, 0], [0.12, 0.35], [0.28, 0.93], [0.72, 0.93], [0.88, 0.35], [1, 0]]) g.addColorStop(t, `rgba(205,214,224,${a})`);
   ctx.save();
-  ctx.fillStyle = `rgba(200,210,220,${0.55 * a})`; // the thick middle of the bank
+  ctx.fillStyle = g;
   ctx.fillRect(view.x0, view.y0, view.w, view.h);
-  for (const off of [-0.55, 0, 0.55]) centred(fog, W / 2 + off * view.w + drift, H / 2, 7, Math.min(1, a * 1.1));
+  const fog = tinted(img.fog, 0.88, 0.9, 0.94); // wisps riding the front and the body of the wall
+  for (const off of [-0.85, -0.45, 0, 0.45, 0.85]) {
+    ctx.globalAlpha = off === 0 ? 0.9 : 0.75;
+    centred(fog, x + off * w, H / 2 + 40 * Math.sin(G.now / 700 + off * 5), 7);
+  }
   ctx.restore();
 }
 
