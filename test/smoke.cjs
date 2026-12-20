@@ -153,6 +153,15 @@ const server = http.createServer((req, res) => {
     if ((await s(() => window.__zc.G.screen)) !== "over") fail("game over not reached");
     for (let i = 0; i < 30 && !posts.length; i++) await page.waitForTimeout(50);
     if (!posts.length || posts[0].name !== "Tester" || !(posts[0].score > 0)) fail(`score was not posted: ${JSON.stringify(posts)}`);
+    // Right after game over, keys and taps are ignored (no accidental click-through) ...
+    await page.keyboard.press("Enter");
+    await page.mouse.click(640, 300);
+    await s(() => window.__zc.tick(2));
+    if ((await s(() => window.__zc.G.screen)) !== "over") fail("game over screen was skipped by a stray key or click");
+    await s(() => window.__zc.tick(90));
+    await page.mouse.click(640, 300); // ... and a click away from the buttons never leaves it
+    await s(() => window.__zc.tick(2));
+    if ((await s(() => window.__zc.G.screen)) !== "over") fail("clicking empty space left the game over screen");
     await page.keyboard.press("KeyH");
     await s(() => window.__zc.tick(2));
     if ((await s(() => window.__zc.G.screen)) !== "scores") fail("H on the game over screen did not open the high scores");
@@ -164,7 +173,7 @@ const server = http.createServer((req, res) => {
     await page.keyboard.press("Escape");
     await s(() => window.__zc.tick(2));
     await s(() => localStorage.setItem("zc_lburl", '""'));
-    await s(() => { window.__zc.G.screen = "over"; });
+    await s(() => { window.__zc.G.screen = "over"; window.__zc.G.endtime = -1e9; });
     await s(() => window.__zc.tick(1));
     const best = await s(() => JSON.parse(localStorage.getItem("zc_best") || "null"));
     if (!best || best.score <= 0) fail(`best score not saved: ${JSON.stringify(best)}`);

@@ -283,7 +283,10 @@ function cycleTab(step) {
   setTab(tabs[(tabs.indexOf(G.scoresTab) + step + tabs.length) % tabs.length]);
 }
 
-// Game over: look at the high scores or go back to the menu (a tap anywhere else also goes back).
+// Game over: look at the high scores or go back to the menu. Only these buttons (and their keys) work, and
+// only after a short pause, so frantic last-second tapping or key mashing can't skip past the result.
+export const OVER_DELAY = 1200;
+export const overReady = () => G.screen !== "over" || G.now - G.endtime > OVER_DELAY;
 export function overButtons() {
   return [
     { action: "scores", label: "VIEW HIGH SCORES", key: "H", x: W / 2 - 350, y: 548, w: 340, h: 62 },
@@ -315,9 +318,9 @@ export function buttons() {
     const names = scoreTabs(), tw = 200, tg = 10, x0 = W / 2 - (names.length * tw + (names.length - 1) * tg) / 2;
     const tabs = names.map((t, i) => ({ action: `tab_${t}`, tab: t, x: x0 + i * (tw + tg), y: 104, w: tw, h: 44 }));
     if (G.scoresTab === "global" || G.scoresTab === "daily") tabs.push({ action: "changename", x: view.l + 20, y: view.b - 68, w: 300, h: 48 });
-    return [...top, ...tabs, { action: "menu", ...full }];
+    return [...top, ...tabs, { action: "menu", label: "BACK", key: "Esc", x: W / 2 - 130, y: view.b - 96, w: 260, h: 56 }];
   }
-  if (G.screen === "over") return [...top, ...overButtons(), { action: "menu", ...full }];
+  if (G.screen === "over") return [...top, ...overButtons()];
   const list = [...top, PAUSE_BUTTON];
   if (G.paused) { // pause menu
     const bx = W / 2 - 150, y = H / 2 - 90;
@@ -340,6 +343,7 @@ export function hitButton(x, y) {
 
 function handleActions() {
   for (const a of takeActions()) {
+    if (!overReady() && (a === "menu" || a === "scores")) continue; // game over: wait out the grace period
     if (a === "mute") toggleMute();
     else if (a === "skip" && G.screen === "intro") skipIntro();
     else if (a === "continue" && G.screen === "menu") startGame(true);
@@ -858,8 +862,9 @@ export function update() {
       else if (released("ArrowRight")) cycleTab(1);
       else if (released("ArrowLeft")) cycleTab(-1);
       else if (go) backToMenu();
-    } else if (G.screen === "over" && released("KeyH")) openScores();
-    else if (go) backToMenu();
+    } else if (G.screen === "over") {
+      if (overReady()) { if (released("KeyH")) openScores(); else if (go) backToMenu(); }
+    }
     fx.emberFx();
     if (rand() < 0.05) addBlood({ x: view.x0 + rand() * view.w, y: view.y0 + rand() * view.h }, "blood", 5000);
   } else {

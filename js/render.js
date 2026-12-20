@@ -3,7 +3,7 @@
 // visible area (see view.js) to the whole canvas. UI anchors to view.l/r/t/b (inside safe areas).
 import { W, H, DEG, FONT, SMALL_FONT, BIG_FONT, SCALE, clamp01, half } from "./config.js";
 import { img, tinted } from "./assets.js";
-import { G, overButtons, scoreTabs, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, menuButtons, savedProgress } from "./game.js";
+import { G, overButtons, overReady, scoreTabs, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, menuButtons, savedProgress } from "./game.js";
 import { isMuted, getVolume } from "./audio.js";
 import { touch, STICK_RADIUS, isTouchUI } from "./touch.js";
 import { view } from "./view.js";
@@ -198,7 +198,7 @@ function drawScores() {
   if (G.scoresTab === "global" || G.scoresTab === "daily") drawBoard(G.scoresTab);
   else if (G.scoresTab === "goals") drawGoals();
   else drawLocal();
-  text(`${isTouchUI() ? "Tap anywhere" : "Press ENTER or ESC"} to go back`, W / 2, view.b - 50, "white", { align: "center", font: `24px ${FONT}` });
+  for (const b of buttons().filter((x) => x.action === "menu")) drawChoice(b, false, b.label, 26);
 }
 
 // Achievements: unlocked ones glow, locked ones show what to do.
@@ -320,7 +320,10 @@ function drawOver() {
   });
   if (G.daily) text(`DAILY RUN  ${G.daily}`, W / 2, 226, "#ffc864", { font: `bold 22px ${FONT}`, align: "center", shadow: false });
   text(G.newBest ? "NEW BEST SCORE!" : `Best: ${G.best.score}  (level ${G.best.level})`, W / 2, 484, G.newBest ? "#ffe060" : "#ffe0a0", { align: "center", font: `bold 34px ${FONT}` });
+  ctx.save();
+  ctx.globalAlpha = overReady() ? 1 : 0.35; // not usable for a moment after the game ends
   overButtons().forEach((b, i) => drawChoice(b, i === 0, b.label, 26));
+  ctx.restore();
 }
 
 // ---------------------------------------------------------------- the field
