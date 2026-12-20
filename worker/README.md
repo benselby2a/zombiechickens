@@ -12,6 +12,12 @@ The game works without this; it only shows the GLOBAL tab and asks for a name on
 
 `dist/worker.js` is generated: after changing `handler.js` or `js/leaderboard.js` run `npm run build:worker` and paste the new file into the dashboard (or deploy with Option B).
 
+## Option C: deploy from GitHub automatically (after Option A or B)
+Cloudflare can redeploy the Worker on every push to `main`, so the code in Cloudflare never drifts from this repo.
+1. Put the real `database_id` (D1 database page) in `wrangler.toml` and push. Once linked, `wrangler.toml` is the source of truth: bindings or variables set only in the dashboard are replaced by it.
+2. Worker > **Settings > Builds > Connect**: GitHub, this repo, branch `main`, **Root directory** `worker`, **Deploy command** `npx wrangler deploy`, no build command.
+3. Build watch paths: `worker/**`, `js/leaderboard.js`, `js/entities.js`, `js/config.js`, `js/view.js` (so normal game commits do not redeploy).
+
 ## Option B: command line (needs Node 18+)
 1. Free account as above.
 2. From this folder:
