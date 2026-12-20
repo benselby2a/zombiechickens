@@ -149,15 +149,21 @@ function drawTab(b, label, on) {
 
 // ---------------------------------------------------------------- screens
 // Menu toast: the top global score and who set it. Slides in 1.5 s after the menu opens, stays 6 s.
-let toastT0 = 0, toastLast = 0;
+let toastT0 = 0, toastLast = 0, toastDone = false, toastShown = false; // once per page load
 function drawTopScoreToast() {
+  if (toastDone) return;
   const now = Date.now();
-  if (now - toastLast > 500) toastT0 = now; // the menu was just (re)opened
+  if (now - toastLast > 500) { // the menu was just opened
+    if (toastShown) { toastDone = true; return; } // it already played once
+    toastT0 = now;
+  }
   toastLast = now;
   loadBoard();
   const top = board.rows[0];
   if (!top) return;
   const t = (now - toastT0) / 1000 - 1.5; // 0.5 s down, 3 s hold, 0.5 s back up
+  if (t > 4) toastDone = true;
+  if (t >= 0) toastShown = true;
   if (t < 0 || t > 4) return;
   const k = Math.min(t / 0.5, (4 - t) / 0.5, 1), e = k * k * (3 - 2 * k);
   const w = 360, h = 70, x = W / 2 - w / 2, y = view.t + 12 - (1 - e) * (h + 30);
