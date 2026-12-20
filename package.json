@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test --test-reporter=dot test/unit/*.test.js",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-reporter=dot test/unit/*.test.js",
     "test:smoke": "node test/smoke.cjs",
     "check": "npm test --silent && npm run test:smoke --silent",
     "sw": "node tools/stamp_version.mjs && node tools/update_sw.mjs",

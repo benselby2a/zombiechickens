@@ -134,8 +134,31 @@ const server = http.createServer((req, res) => {
     if (bought.offer || bought.points !== 35 || bought.power !== 2) fail(`card purchase wrong: ${JSON.stringify(bought)}`);
     await page.waitForTimeout(100);
 
-    await s(() => { const { G, tick } = window.__zc; G.screen = "game"; G.hutches.forEach((h) => { h.alive = false; }); tick(1); });
+    // Shared leaderboard against a stub server: game over asks for a name and posts the run.
+    const posts = [];
+    await page.route("https://lb.test/**", (route) => {
+      const rq = route.request();
+      if (rq.method() === "POST") { posts.push(JSON.parse(rq.postData())); return route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true,"rank":1}', headers: { "access-control-allow-origin": "*" } }); }
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ name: "Tester", score: 9, level: 1, kills: 3, ts: 1 }]), headers: { "access-control-allow-origin": "*" } });
+    });
+    page.on("dialog", (d) => d.accept("Tester"));
+    await s(() => localStorage.setItem("zc_lburl", JSON.stringify("https://lb.test")));
+    await s(() => { const { G, tick } = window.__zc; G.screen = "game"; G.player.score = Math.max(G.player.score, 5); G.hutches.forEach((h) => { h.alive = false; }); tick(1); });
     if ((await s(() => window.__zc.G.screen)) !== "over") fail("game over not reached");
+    for (let i = 0; i < 30 && !posts.length; i++) await page.waitForTimeout(50);
+    if (!posts.length || posts[0].name !== "Tester" || !(posts[0].score > 0)) fail(`score was not posted: ${JSON.stringify(posts)}`);
+    await page.keyboard.press("KeyH");
+    await s(() => window.__zc.tick(2));
+    if ((await s(() => window.__zc.G.screen)) !== "scores") fail("H on the game over screen did not open the high scores");
+    await page.keyboard.press("KeyG");
+    await s(() => window.__zc.tick(2));
+    await page.waitForTimeout(150);
+    const lb = await s(() => window.__zc.G.scoresTab);
+    if (lb !== "global") fail(`G did not open the global tab: ${lb}`);
+    await page.keyboard.press("Escape");
+    await s(() => window.__zc.tick(2));
+    await s(() => localStorage.removeItem("zc_lburl"));
+    await s(() => { window.__zc.G.screen = "over"; });
     await s(() => window.__zc.tick(1));
     const best = await s(() => JSON.parse(localStorage.getItem("zc_best") || "null"));
     if (!best || best.score <= 0) fail(`best score not saved: ${JSON.stringify(best)}`);

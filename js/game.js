@@ -6,6 +6,7 @@ import { playCue, playMusic, toggleMute, playHaunt, nudgeVolume, setLoops } from
 import { load, save } from "./storage.js";
 import { spriteMatrix, texturesCollide } from "./collision.js";
 import { planWaves } from "./waves.js";
+import { enabled as onlineEnabled, loadBoard, askName, submitRun } from "./online.js";
 import { cardInfo, drawCards, applyCard, splashRadius, splashDamage } from "./cards.js";
 import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune, hitStop, comboMultiplier, zigStep, crateSpot } from "./entities.js";
 import { down, released, pad, padDown, padReleased } from "./input.js";
@@ -24,6 +25,7 @@ export const G = {
   combo: 0, // kills in quick succession (display only)
   comboAt: 0,
   waveFor: null, waves: [], waveI: 0, waveLeft: -1, waveAt: 0, // this level's spawn timeline (js/waves.js) and where it is
+  scoresTab: "local", // high scores screen: "local" | "global"
   offer: null, // cards offered after a level: { ids } until one is bought or skipped (js/cards.js)
   warn: null, // corners about to surge (drives the warning glow and text)
   freeze: 0, // frames of hit-stop left: the simulation holds still for a moment on a big hit
@@ -112,6 +114,7 @@ function recordBest() {
   G.runs = addRun(G.runs, { score: p.score, level: G.currentlevel + 1, kills: G.kills, up: p.weapon.levels(), date: Date.now() });
   G.best = { score: G.runs[0].score, level: G.runs[0].level };
   save("runs", G.runs);
+  submitRun({ score: p.score, level: G.currentlevel + 1, kills: G.kills });
   save("best", G.best);
 }
 
@@ -226,12 +229,32 @@ export function layoutButtons() {
   FULLSCREEN_BUTTON.x = view.r - gap * 3;
   MUTE_BUTTON.y = FULLSCREEN_BUTTON.y = PAUSE_BUTTON.y = view.t + 8;
 }
+// High scores screen: your own runs, or (once the shared leaderboard is set up) everyone's.
+function openScores() {
+  G.screen = "scores";
+  setTab(G.runs.length || !onlineEnabled() ? "local" : "global");
+}
+
+function setTab(tab) {
+  if (tab === "global" && !onlineEnabled()) return;
+  G.scoresTab = tab;
+  if (tab === "global") loadBoard();
+}
+
+// Game over: look at the high scores or go back to the menu (a tap anywhere else also goes back).
+export function overButtons() {
+  return [
+    { action: "scores", label: "VIEW HIGH SCORES", key: "H", x: W / 2 - 350, y: 548, w: 340, h: 62 },
+    { action: "menu", label: "MAIN MENU", key: "Enter", x: W / 2 + 10, y: 548, w: 340, h: 62 },
+  ];
+}
+
 // Menu choices stacked in the centre: Continue (only with a save), New game, High scores (once there is one).
 export function menuButtons() {
   const items = [];
   if (savedProgress()) items.push({ action: "continue", label: "CONTINUE", key: "Enter" });
   items.push({ action: "new", label: "NEW GAME", key: savedProgress() ? "N" : "Enter" });
-  if (G.runs.length) items.push({ action: "scores", label: "HIGH SCORES", key: "H" });
+  items.push({ action: "scores", label: "HIGH SCORES", key: "H" });
   const w = 380, h = 64, gap = 14;
   return items.map((it, i) => ({ ...it, x: W / 2 - w / 2, y: 310 + i * (h + gap), w, h }));
 }
@@ -245,8 +268,14 @@ export function buttons() {
     if (!savedProgress()) list.push({ action: "start", ...full }); // with no save, a tap anywhere starts
     return list;
   }
-  if (G.screen === "scores") return [...top, { action: "menu", ...full }];
-  if (G.screen === "over") return [...top, { action: "menu", ...full }];
+  if (G.screen === "scores") {
+    const tabs = onlineEnabled()
+      ? [{ action: "tablocal", x: view.l + 20, y: 44, w: 150, h: 50 }, { action: "tabglobal", x: view.l + 180, y: 44, w: 150, h: 50 }]
+      : [];
+    if (G.scoresTab === "global") tabs.push({ action: "changename", x: view.l + 20, y: view.b - 68, w: 300, h: 48 });
+    return [...top, ...tabs, { action: "menu", ...full }];
+  }
+  if (G.screen === "over") return [...top, ...overButtons(), { action: "menu", ...full }];
   const list = [...top, PAUSE_BUTTON];
   if (G.paused) { // pause menu
     const bx = W / 2 - 150, y = H / 2 - 90;
@@ -275,7 +304,10 @@ function handleActions() {
     else if (a === "skip" && G.screen === "intro") skipIntro();
     else if (a === "continue" && G.screen === "menu") startGame(true);
     else if ((a === "start" || a === "new") && G.screen === "menu") startGame();
-    else if (a === "scores" && G.screen === "menu") G.screen = "scores";
+    else if (a === "scores" && (G.screen === "menu" || G.screen === "over")) openScores();
+    else if (a === "tablocal" && G.screen === "scores") setTab("local");
+    else if (a === "tabglobal" && G.screen === "scores") setTab("global");
+    else if (a === "changename" && G.screen === "scores") askName();
     else if (a === "menu" && G.screen !== "menu" && G.screen !== "intro") backToMenu();
     else if (a === "pause" && G.screen === "game") togglePause();
     else if (a === "resume" && G.screen === "game") G.paused = false;
@@ -803,8 +835,13 @@ export function update() {
       if (saved && (go || released("KeyC") || padReleased(0, 3))) startGame(true); // Enter resumes when there is a save
       else if (saved && released("KeyN")) startGame();
       else if (!saved && go) startGame();
-      else if (G.runs.length && released("KeyH")) G.screen = "scores";
-    } else if (go) backToMenu();
+      else if (released("KeyH")) openScores();
+    } else if (G.screen === "scores") {
+      if (released("KeyG", "ArrowRight")) setTab("global");
+      else if (released("KeyL", "ArrowLeft")) setTab("local");
+      else if (go) backToMenu();
+    } else if (G.screen === "over" && released("KeyH")) openScores();
+    else if (go) backToMenu();
     fx.emberFx();
     if (rand() < 0.05) addBlood({ x: view.x0 + rand() * view.w, y: view.y0 + rand() * view.h }, "blood", 5000);
   } else {

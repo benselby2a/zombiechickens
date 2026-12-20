@@ -1,0 +1,12 @@
+name = "zombie-chickens-scores"
+main = "index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Pages the game is served from (browsers only let these call the API). Add your own domain if you have one.
+ALLOWED_ORIGINS = "https://benselby2a.github.io,http://localhost:8123"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zombie-chickens"
+database_id = "PASTE_THE_ID_FROM_wrangler_d1_create"

@@ -3,7 +3,7 @@
 // visible area (see view.js) to the whole canvas. UI anchors to view.l/r/t/b (inside safe areas).
 import { W, H, DEG, FONT, SMALL_FONT, BIG_FONT, SCALE, clamp01, half } from "./config.js";
 import { img, tinted } from "./assets.js";
-import { G, offerOpen, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, menuButtons, savedProgress } from "./game.js";
+import { G, offerOpen, overButtons, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, menuButtons, savedProgress } from "./game.js";
 import { isMuted, getVolume } from "./audio.js";
 import { touch, STICK_RADIUS, isTouchUI } from "./touch.js";
 import { view } from "./view.js";
@@ -12,6 +12,7 @@ import { canFullscreen, isFullscreen } from "./fullscreen.js";
 import * as rfx from "./render_fx.js";
 import { comboMultiplier } from "./entities.js";
 import { cardInfo } from "./cards.js";
+import { enabled as onlineEnabled, board, playerName } from "./online.js";
 import { themeFor } from "./themes.js";
 import { VERSION } from "./version.js";
 import { drawTankEyes } from "./tank_art.js";
@@ -104,6 +105,18 @@ function controlsStrip() {
   });
 }
 
+// A big menu-style button (main = the orange default choice).
+function drawChoice(b, main, label, size = 28) {
+  roundRect(b.x, b.y, b.w, b.h, 14, main ? "rgba(255,140,30,0.92)" : "rgba(16,16,26,0.94)", main ? "white" : "rgba(255,255,255,0.45)");
+  text(label, b.x + b.w / 2, b.y + (isTouchUI() ? 16 : 14), "white", { font: `${size}px ${FONT}`, align: "center" });
+  if (!isTouchUI()) text(b.key, b.x + b.w - 14, b.y + 24, "rgba(255,255,255,0.6)", { align: "right", font: `15px ${FONT}`, shadow: false });
+}
+
+function drawTab(b, label, on) {
+  roundRect(b.x, b.y, b.w, b.h, 12, on ? "rgba(255,140,30,0.92)" : "rgba(16,16,26,0.85)", on ? "white" : "rgba(255,255,255,0.45)");
+  text(label, b.x + b.w / 2, b.y + 10, "white", { font: `24px ${FONT}`, align: "center" });
+}
+
 // ---------------------------------------------------------------- screens
 function drawMenu() {
   const pulse = 1.8 * (1 + 0.02 * Math.sin(G.now / 400));
@@ -112,10 +125,7 @@ function drawMenu() {
   const saved = savedProgress();
   for (const b of menuButtons()) {
     const main = b.action === "continue" || (b.action === "new" && !saved);
-    roundRect(b.x, b.y, b.w, b.h, 14, main ? "rgba(255,140,30,0.92)" : "rgba(16,16,26,0.94)", main ? "white" : "rgba(255,255,255,0.45)");
-    const label = b.action === "continue" ? `CONTINUE · LEVEL ${saved.level + 1}` : b.label;
-    text(label, b.x + b.w / 2, b.y + (isTouchUI() ? 16 : 14), "white", { font: `${b.action === "continue" ? 24 : 28}px ${FONT}`, align: "center" });
-    if (!isTouchUI()) text(b.key, b.x + b.w - 14, b.y + 24, "rgba(255,255,255,0.6)", { align: "right", font: `15px ${FONT}`, shadow: false });
+    drawChoice(b, main, b.action === "continue" ? `CONTINUE · LEVEL ${saved.level + 1}` : b.label, b.action === "continue" ? 24 : 28);
   }
   controlsStrip();
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
@@ -181,10 +191,29 @@ function drawMenuStage() {
 
 // High scores: the best run in detail, then the top few.
 function drawScores() {
-  const best = G.runs[0];
-  const date = (d) => (d ? new Date(d).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "-");
+  const online = onlineEnabled();
+  const tab = online ? G.scoresTab : "local";
   text("HIGH SCORES", W / 2, 40, "#ffd040", { font: `bold 64px ${FONT}`, align: "center", stroke: "rgba(60,30,0,0.9)" });
-  if (!best) return;
+  if (online) {
+    const [t1, t2] = buttons().filter((b) => b.action === "tablocal" || b.action === "tabglobal");
+    drawTab(t1, "MINE", tab === "local");
+    drawTab(t2, "GLOBAL", tab === "global");
+  }
+  if (tab === "global") drawGlobal();
+  else drawLocal();
+  text(`${isTouchUI() ? "Tap anywhere" : "Press ENTER or ESC"} to go back`, W / 2, view.b - 50, "white", { align: "center", font: `24px ${FONT}` });
+}
+
+const date = (d) => (d ? new Date(d).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "-");
+
+function drawLocal() {
+  const best = G.runs[0];
+  if (!best) {
+    roundRect(W / 2 - 330, 250, 660, 150, 18, "rgba(0,0,0,0.6)", "rgba(255,190,90,0.6)");
+    text("No runs yet", W / 2, 278, "#ffd040", { font: `bold 44px ${FONT}`, align: "center" });
+    text("Finish a game and your best runs appear here.", W / 2, 338, "#dfe8ff", { font: `22px ${FONT}`, align: "center" });
+    return;
+  }
   roundRect(W / 2 - 430, 130, 860, 210, 18, "rgba(0,0,0,0.65)", "rgba(255,190,90,0.7)");
   text("BEST RUN", W / 2, 142, "#ffc864", { font: `22px ${FONT}`, align: "center" });
   text(String(best.score), W / 2, 168, "#ffffff", { font: `bold 80px ${FONT}`, align: "center", stroke: "rgba(40,20,0,0.8)" });
@@ -202,7 +231,50 @@ function drawScores() {
     [`${i + 1}`, r.score, r.level, r.kills ?? "-", r.up ? r.up.join(" / ") : "-", date(r.date)]
       .forEach((v, k) => text(String(v), xs[k], y, c, { font: `24px ${FONT}`, align: "center" }));
   });
-  text(`${isTouchUI() ? "Tap anywhere" : "Press ENTER or ESC"} to go back`, W / 2, view.b - 50, "white", { align: "center", font: `24px ${FONT}` });
+}
+
+// Everyone's best scores from the shared leaderboard.
+function drawGlobal() {
+  roundRect(W / 2 - 430, 118, 860, 500, 18, "rgba(0,0,0,0.6)", "rgba(255,255,255,0.25)");
+  const msg = board.state === "error" ? "Couldn't reach the leaderboard. Try again in a moment."
+    : board.state !== "ok" ? "Loading..." : !board.rows.length ? "No scores yet: be the first!" : null;
+  if (msg) {
+    text(msg, W / 2, 340, "#dfe8ff", { font: `28px ${FONT}`, align: "center" });
+  } else {
+    const xs = [W / 2 - 380, W / 2 - 330, W / 2 + 90, W / 2 + 220, W / 2 + 340];
+    [["RANK", 0, "center"], ["PLAYER", 1, "left"], ["SCORE", 2, "right"], ["LEVEL", 3, "center"], ["KILLS", 4, "center"]]
+      .forEach(([h, i, al]) => text(h, xs[i], 126, "#9fb0d0", { font: `15px ${FONT}`, align: al, shadow: false }));
+    const me = playerName().toLowerCase();
+    // Your own entries get a green band and a YOU tag. If you rank below the 15 shown, your row is added at the bottom.
+    const isMine = (r) => me && r.name.toLowerCase() === me;
+    const shown = board.rows.slice(0, 15).map((r, i) => ({ r, i }));
+    const low = board.rows.findIndex(isMine);
+    if (low >= 15) shown[14] = { r: board.rows[low], i: low };
+    shown.forEach(({ r, i }, row) => {
+      const y = 150 + row * 30, mine = isMine(r);
+      if (mine) {
+        roundRect(W / 2 - 418, y - 3, 836, 32, 8, "rgba(80,200,90,0.28)", "rgba(140,240,140,0.8)");
+        ctx.save();
+        ctx.font = `bold 22px ${FONT}`;
+        const nx = xs[1] + ctx.measureText(r.name).width + 14; // right after the name
+        ctx.restore();
+        roundRect(nx, y + 3, 46, 22, 11, "#8cf08c");
+        text("YOU", nx + 23, y + 6, "#103a14", { font: `bold 15px ${FONT}`, align: "center", shadow: false });
+      }
+      const c = mine ? "#b8ffb8" : i === 0 ? "#ffd040" : "#ffffff";
+      const f = { font: `${mine ? "bold " : ""}22px ${FONT}` };
+      text(String(i + 1), xs[0], y, c, { ...f, align: "center" });
+      text(r.name, xs[1], y, c, { ...f, align: "left" });
+      text(String(r.score), xs[2], y, c, { ...f, align: "right" });
+      text(String(r.level), xs[3], y, c, { ...f, align: "center" });
+      text(String(r.kills), xs[4], y, c, { ...f, align: "center" });
+    });
+  }
+  const b = buttons().find((x) => x.action === "changename");
+  if (b) {
+    roundRect(b.x, b.y, b.w, b.h, 12, "rgba(16,16,26,0.85)", "rgba(255,255,255,0.45)");
+    text(`NAME: ${playerName() || "not set"}  (change)`, b.x + b.w / 2, b.y + 11, "white", { font: `20px ${FONT}`, align: "center" });
+  }
 }
 
 function drawOver() {
@@ -216,8 +288,7 @@ function drawOver() {
     text(label, cx, 410, "#dfe8ff", { font: `20px ${FONT}`, align: "center", shadow: false });
   });
   text(G.newBest ? "NEW BEST SCORE!" : `Best: ${G.best.score}  (level ${G.best.level})`, W / 2, 484, G.newBest ? "#ffe060" : "#ffe0a0", { align: "center", font: `bold 34px ${FONT}` });
-  const how = isTouchUI() ? "Tap anywhere" : "Press ENTER or ESC";
-  text(`${how} to return to the menu`, W / 2, view.b - 50, "white", { align: "center", font: `24px ${FONT}` });
+  overButtons().forEach((b, i) => drawChoice(b, i === 0, b.label, 26));
 }
 
 // ---------------------------------------------------------------- the field
