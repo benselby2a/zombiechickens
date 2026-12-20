@@ -12,7 +12,7 @@ import { canFullscreen, isFullscreen } from "./fullscreen.js";
 import * as rfx from "./render_fx.js";
 import { drawEdgeDecor } from "./render_edge.js";
 import { comboMultiplier } from "./entities.js";
-import { enabled as onlineEnabled, board, playerName } from "./online.js";
+import { enabled as onlineEnabled, board, playerName, loadBoard } from "./online.js";
 import { themeFor } from "./themes.js";
 import { VERSION } from "./version.js";
 import { drawTankEyes } from "./tank_art.js";
@@ -83,18 +83,23 @@ function drawFogPass() {
   if (G.screen !== "game" || G.currentlevel < 0) return;
   const age = G.now - G.clearAt;
   if (age < FOG_PASS.start || age > FOG_PASS.end) return;
+  const ease = (v) => { v = clamp01(v); return v * v * (3 - 2 * v); }; // smoothstep: no sharp start or stop
   const w = view.w, half = 1.1 * w; // the wall is 2.2 screens wide, so at its centre the whole view is inside it
   const cx = (view.x0 + view.x1) / 2;
   const k = age < FOG_PASS.peak ? 1 - (age - FOG_PASS.start) / (FOG_PASS.peak - FOG_PASS.start) : -(age - FOG_PASS.peak) / (FOG_PASS.end - FOG_PASS.peak);
-  const x = cx + k * (0.5 * w + half); // wall centre: right of the screen, then centred, then gone to the left
+  const x = cx + Math.sign(k) * ease(Math.abs(k)) * (0.5 * w + half); // wall centre: right of the screen, then centred, then gone to the left
+  const fade = ease(age - FOG_PASS.start < 1500 ? (age - FOG_PASS.start) / 1500 : 1) * ease((FOG_PASS.end - age) / 1500); // fades up and down overall
   const g = ctx.createLinearGradient(x - half, 0, x + half, 0);
-  for (const [t, a] of [[0, 0], [0.12, 0.25], [0.28, 0.66], [0.72, 0.66], [0.88, 0.25], [1, 0]]) g.addColorStop(t, `rgba(205,214,224,${a})`);
+  for (let i = 0; i <= 16; i++) { // a smooth bell across the wall instead of straight ramps
+    const t = i / 16, edge = ease(Math.min(t, 1 - t) / 0.3);
+    g.addColorStop(t, `rgba(205,214,224,${0.66 * edge * fade})`);
+  }
   ctx.save();
   ctx.fillStyle = g;
   ctx.fillRect(view.x0, view.y0, view.w, view.h);
   const fog = tinted(img.fog, 0.88, 0.9, 0.94); // wisps riding the front and the body of the wall
   for (const off of [-0.85, -0.45, 0, 0.45, 0.85]) {
-    ctx.globalAlpha = off === 0 ? 0.6 : 0.5;
+    ctx.globalAlpha = (off === 0 ? 0.6 : 0.5) * fade;
     centred(fog, x + off * w, H / 2 + 40 * Math.sin(G.now / 700 + off * 5), 7);
   }
   ctx.restore();
@@ -143,6 +148,27 @@ function drawTab(b, label, on) {
 }
 
 // ---------------------------------------------------------------- screens
+// Menu toast: the top global score and who set it. Slides in 1.5 s after the menu opens, stays 6 s.
+let toastT0 = 0, toastLast = 0;
+function drawTopScoreToast() {
+  const now = Date.now();
+  if (now - toastLast > 500) toastT0 = now; // the menu was just (re)opened
+  toastLast = now;
+  loadBoard();
+  const top = board.rows[0];
+  if (!top) return;
+  const t = (now - toastT0) / 1000 - 1.5;
+  if (t < 0 || t > 7) return;
+  const k = Math.min(t / 0.5, (7 - t) / 0.5, 1); // fade and slide in and out
+  const w = 360, h = 70, x = Math.min(view.r - w - 20, W - w - 40) + (1 - k) * 40, y = 290;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, k);
+  roundRect(x, y, w, h, 12, "rgba(20,24,36,0.88)", "rgba(255,208,64,0.9)");
+  text("HIGHEST SCORE", x + 16, y + 8, "#ffd040", { font: `bold 16px ${FONT}` });
+  text(`${top.score}  ·  ${top.name}`, x + 16, y + 30, "#ffffff", { font: `bold 30px ${FONT}` });
+  ctx.restore();
+}
+
 function drawMenu() {
   const pulse = 1.8 * (1 + 0.02 * Math.sin(G.now / 400));
   drawTitle(W / 2, 120, pulse, 1, Infinity, true);
@@ -152,6 +178,7 @@ function drawMenu() {
     const main = b.action === "continue" || (b.action === "new" && !saved);
     drawChoice(b, main, b.action === "continue" ? `CONTINUE · LEVEL ${saved.level + 1}` : b.label, b.action === "continue" ? 24 : 28);
   }
+  drawTopScoreToast();
   controlsStrip();
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   if (isTouchUI() && !standalone) {
