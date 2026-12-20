@@ -63,6 +63,7 @@ test("API: bad input, other origins and floods are refused", async () => {
   assert.equal((await handle(req("POST", good), env, now + 2000)).status, 429); // same IP within 10 s
   assert.equal((await handle(req("POST", good), env, now + 11_000)).status, 200);
   assert.equal((await handle(new Request("https://api.test/other"), env, now)).status, 404);
+  assert.equal((await (await handle(new Request("https://api.test/"), env, now)).json()).service, "zombie-chickens-scores"); // health check
   assert.equal((await handle(req("OPTIONS"), env, now)).status, 204);
   const evil = await handle(req("GET", null, { Origin: "https://evil.test" }), env, now);
   assert.equal(evil.headers.get("Access-Control-Allow-Origin"), null); // browsers on other sites can't read it

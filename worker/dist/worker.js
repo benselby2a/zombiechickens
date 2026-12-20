@@ -66,7 +66,7 @@ function validEntry(e) {
 }
 
 // worker/handler.js
-var WINDOW_MS = 1e4, HOURLY_MAX = 60, json = (data, status, headers) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", ...headers } });
+var WORKER_VERSION = "2", WINDOW_MS = 1e4, HOURLY_MAX = 60, json = (data, status, headers) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", ...headers } });
 async function hashIp(ip, salt) {
   let buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}|${ip}`));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -74,6 +74,7 @@ async function hashIp(ip, salt) {
 async function handle(request, env, now = Date.now()) {
   let url = new URL(request.url), origin = request.headers.get("Origin") || "", allowed = (env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean), headers = { "Cache-Control": "no-store", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", Vary: "Origin" };
   if (allowed.includes(origin) && (headers["Access-Control-Allow-Origin"] = origin), request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+  if (url.pathname === "/" && request.method === "GET") return json({ ok: !0, service: "zombie-chickens-scores", version: WORKER_VERSION }, 200, headers);
   if (url.pathname !== "/scores") return json({ error: "not found" }, 404, headers);
   if (request.method === "GET") {
     let limit = Math.min(50, Math.max(1, parseInt(url.searchParams.get("limit") || "20", 10) || 20)), { results } = await env.DB.prepare(

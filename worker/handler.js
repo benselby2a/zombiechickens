@@ -5,6 +5,7 @@
 // the name they type, and each IP (stored hashed, only for rate limiting) can post once per 10 s.
 import { validEntry } from "../js/leaderboard.js";
 
+export const WORKER_VERSION = "2"; // bump to see that a deploy happened: GET / shows it
 const WINDOW_MS = 10_000;
 const HOURLY_MAX = 60;
 
@@ -23,6 +24,7 @@ export async function handle(request, env, now = Date.now()) {
   if (allowed.includes(origin)) headers["Access-Control-Allow-Origin"] = origin;
 
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+  if (url.pathname === "/" && request.method === "GET") return json({ ok: true, service: "zombie-chickens-scores", version: WORKER_VERSION }, 200, headers);
   if (url.pathname !== "/scores") return json({ error: "not found" }, 404, headers);
 
   if (request.method === "GET") {
