@@ -43,7 +43,7 @@ export function cardInfo(id, p, hutches) {
     cost = (id === "speed" ? 40 : 60) + 20 * n;
     ok = n < STACK_MAX;
   }
-  return { id, name: NAMES[id], desc: DESCS[id], cost, ok, level, max, affordable: ok && cost <= p.points };
+  return { id, name: NAMES[id], desc: DESCS[id], cost, ok, level, max, affordable: ok && (si >= 0 ? p.canUpgrade(si) : cost <= p.points) };
 }
 
 // Three different cards that can be taken, always including an affordable one if any exists.

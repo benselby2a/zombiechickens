@@ -19,7 +19,7 @@ test("a draw gives three different, takeable cards", () => {
 
 test("a draw includes an affordable card whenever one exists", () => {
   const { p, h } = fresh();
-  p.points = 10; // only Kinetic (10) is affordable
+  p.points = 11; // only Kinetic (10, needs 11) is affordable
   for (let k = 0; k < 50; k++) assert.ok(drawCards(p, h, Math.random).some((id) => cardInfo(id, p, h).affordable));
 });
 

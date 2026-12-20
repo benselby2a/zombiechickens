@@ -9,7 +9,7 @@ import { planWaves } from "./waves.js";
 import { enabled as onlineEnabled, loadBoard, askName, submitRun } from "./online.js";
 import { dayKey } from "./leaderboard.js";
 import { emptyStats, newlyUnlocked, cleanUnlocked } from "./goals.js";
-import { cardInfo, drawCards, applyCard, splashRadius, splashDamage } from "./cards.js";
+import { applyCard, splashRadius, splashDamage } from "./cards.js";
 import { Player, Hutch, Level, EnemyGen, Text, LEVELS, clampToPen, COST, BOSS_EVERY, prune, hitStop, comboMultiplier, zigStep, crateSpot } from "./entities.js";
 import { down, released, pad, padDown, padReleased } from "./input.js";
 import { touch, stickVector, takeActions, isTouchUI } from "./touch.js";
@@ -34,7 +34,6 @@ export const G = {
   life: { kills: 0, cards: [], ...load("life", {}) }, // lifetime totals kept on this device
   levelHit: false, // a hutch was hit during the current level
   toasts: [], toastCur: null, toastStart: 0, toastEnd: 0, // unlock banners waiting / showing
-  offer: null, // cards offered after a level: { ids } until one is bought or skipped (js/cards.js)
   warn: null, // corners about to surge (drives the warning glow and text)
   freeze: 0, // frames of hit-stop left: the simulation holds still for a moment on a big hit
   hurtAt: -1e9, // when a hutch last took damage (red edge pulse)
@@ -71,6 +70,7 @@ export const G = {
 
 export const LIMITS = { top: H * 0.17, bottom: H * 0.77, left: W * 0.16, right: W * 0.82 };
 const CRATES = [["life", "t_life"], ["bonuspoints", "t_ammo"], ["speedboost", "t_speedboost"], ["bang", "t_bomb"]];
+const UPGRADE_IDS = ["kinetic", "power", "tactics"];
 export const UPGRADE_NAMES = ["Kinetic", "Power", "Tactics"];
 
 function setupGame() {
@@ -111,7 +111,7 @@ export function startGame(resume = false, daily = false) {
   fx.resetFx();
   Object.assign(G, {
     screen: "game", paused: false, displayBorder: false, blood: [], particles: [],
-    kills: 0, combo: 0, comboAt: 0, clearAt: -1e9, menuFade: 1, freeze: 0, hurtAt: -1e9, warn: null, offer: null,
+    kills: 0, combo: 0, comboAt: 0, clearAt: -1e9, menuFade: 1, freeze: 0, hurtAt: -1e9, warn: null,
     currentpickup: null, currentlevel: saved ? saved.level - 1 : -1, rest: G.now + 2500,
   });
   playMusic("happygame");
@@ -328,10 +328,8 @@ export function buttons() {
     list.push({ action: "voldown", label: "-", x: bx, y: y + 206, w: 70, h: 56, pm: true });
     list.push({ action: "volup", label: "+", x: bx + 230, y: y + 206, w: 70, h: 56, pm: true });
   }
-  else if (offerOpen()) {
-    const w = 300, h = 250, gap = 26, n = G.offer.ids.length, x0 = W / 2 - (n * w + (n - 1) * gap) / 2;
-    G.offer.ids.forEach((id, i) => list.push({ action: `card${i}`, id, key: String(i + 1), x: x0 + i * (w + gap), y: 215, w, h, offer: true }));
-    list.push({ action: "offerskip", label: "SKIP · keep your points", key: "4", x: W / 2 - 190, y: 490, w: 380, h: 52, offer: true });
+  else {
+    for (let i = 0; i < 3; i++) list.push({ action: `upgrade${i}`, x: view.l + 14, y: view.t + 176 + i * 64, w: 310, h: 54 });
   }
   return list;
 }
@@ -357,43 +355,21 @@ function handleActions() {
     else if (a === "restart" && G.screen === "game" && G.paused) restartGame();
     else if (a === "voldown") nudgeVolume(-0.1);
     else if (a === "volup") nudgeVolume(0.1);
-    else if (a.startsWith("card") && G.screen === "game" && !G.paused) pickCard(Number(a.slice(4)));
-    else if (a === "offerskip" && G.screen === "game" && !G.paused) skipOffer();
+    else if (a.startsWith("upgrade") && G.screen === "game" && !G.paused) buyUpgrade(Number(a.slice(7)));
   }
 }
 
 // ---------------------------------------------------------------- player control
-// The card offer is shown once the LEVEL COMPLETE banner has gone.
-export const offerOpen = () => !!G.offer && G.now > G.clearAt + 2600;
-
-function pickCard(i) {
-  if (!offerOpen() || G.paused || G.offer.picked) return;
-  const id = G.offer.ids[i];
-  if (!id || !applyCard(id, G.player, G.hutches)) { // can't afford it: a dull thud and a red flash on the card
-    playCue("squash");
-    if (id) G.offer.denied = { i, at: G.now };
-    return;
-  }
+// Upgrades can be bought at any time in a level, as in the original (cost: cards.js / COST table).
+function buyUpgrade(i) {
+  const id = UPGRADE_IDS[i];
+  if (G.paused || !applyCard(id, G.player, G.hutches)) { if (!G.paused) playCue("squash"); return; } // can't afford it: a dull thud
   playCue("upgrade");
+  playCue(id);
+  G.scrolling[i].show(G.now, 3000);
   if (!G.life.cards.includes(id)) { G.life.cards.push(id); saveLife(); }
   G.stats.cardKinds = G.life.cards.length;
   checkGoals();
-  const stat = ["kinetic", "power", "tactics"].indexOf(id);
-  if (stat >= 0) { playCue(id); G.scrolling[stat].show(G.now, 3000); }
-  G.offer.picked = { i, at: G.now }; // the chosen card flashes for a moment, then the offer closes (updateOffer)
-}
-
-function updateOffer() {
-  if (G.offer && G.offer.picked && G.now > G.offer.picked.at + 450) closeOffer();
-}
-
-function skipOffer() {
-  if (offerOpen()) closeOffer();
-}
-
-function closeOffer() {
-  G.offer = null;
-  G.rest = Math.max(G.rest, G.now + 2500); // leave time for the next LEVEL pop-up
 }
 
 const KEYS = {
@@ -414,8 +390,7 @@ function keyboardControl(p) {
   if (down(...KEYS.right)) { p.angle += 0.04; p.turretAngle += 0.04; }
   if (down(...KEYS.turretL)) p.turretAngle -= 0.03;
   if (down(...KEYS.turretR)) p.turretAngle += 0.03;
-  for (let i = 0; i < 3; i++) if (released(...KEYS.upgrade[i])) pickCard(i);
-  if (released("Digit4", "Numpad4", "Enter")) skipOffer();
+  for (let i = 0; i < 3; i++) if (released(...KEYS.upgrade[i])) buyUpgrade(i);
   return down(...KEYS.fire);
 }
 
@@ -431,8 +406,7 @@ function analogControl(p) {
     if (!move && Math.hypot(lx, ly) > 0.25) move = { x: lx, y: ly };
     if (!aim && Math.hypot(rx, ry) > 0.5) aim = { x: rx, y: ry };
     fire = fire || (gp.buttons[7] && gp.buttons[7].value > 0.1) || padDown(0, 5);
-    [2, 3, 1].forEach((b, u) => { if (padReleased(0, b)) pickCard(u); }); // X, Y, B pick a card
-    if (padReleased(0, 0)) skipOffer(); // A skips
+    [2, 3, 1].forEach((b, u) => { if (padReleased(0, b)) buyUpgrade(u); }); // X, Y, B
   }
   const mag = move ? Math.min(1, Math.hypot(move.x, move.y)) : 0;
   if (mag > 0.25) {
@@ -484,15 +458,8 @@ function manageGame() {
       if (G.currentlevel >= 0) {
         G.stats.cleanStreak = G.levelHit ? 0 : G.stats.cleanStreak + 1;
         checkGoals();
-        const ids = drawCards(G.player, G.hutches);
-        if (ids.length) G.offer = { ids };
       }
     } else if (G.rest < G.now) {
-      if (G.offer) {
-        if (G.offer.picked) return; // the chosen card is still flashing
-        if (G.offer.ids.some((id) => cardInfo(id, G.player, G.hutches).affordable)) return; // wait for a choice
-        G.offer = null; // nothing affordable: carry on, keep the points
-      }
       G.rest = -1;
       if (G.currentlevel < G.levels.length - 1) G.currentlevel++;
       else G.levels[G.currentlevel] = new Level(lvl.maxenemy, lvl.enemyspeed); // last level repeats
@@ -930,7 +897,6 @@ export function update() {
       updateFog();
       expireBanners();
       updateToasts();
-      updateOffer();
       collisions();
       updateParticles();
       loopsWant.push("rain");

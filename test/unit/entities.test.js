@@ -15,14 +15,14 @@ test("upgrades follow the original tables and stop at level 8", () => {
   assert.equal(w.dmg, 5);
 });
 
-test("buying an upgrade needs its cost in points and charges it", () => {
+test("buying an upgrade needs one point more than its cost (as the original) and charges the cost", () => {
   const p = new Player(0, 0, [0, 0, 0]);
-  p.points = COST[1] - 1;
-  assert.equal(p.canUpgrade(0), false);
   p.points = COST[1];
+  assert.equal(p.canUpgrade(0), false);
+  p.points = COST[1] + 1;
   assert.equal(p.canUpgrade(0), true);
   assert.equal(p.upgrade(0), true);
-  assert.equal(p.points, 0);
+  assert.equal(p.points, 1);
   assert.equal(p.weapon.level_kinetic, 2);
 });
 

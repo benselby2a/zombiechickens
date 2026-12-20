@@ -133,7 +133,7 @@ export class Player {
   }
   canUpgrade(i) {
     const lv = this.weapon.levels()[i];
-    return lv < MAX_UPGRADE && COST[lv] <= this.points; // original used <, needing one point more than the cost
+    return lv < MAX_UPGRADE && COST[lv] < this.points; // as in the original: you need one point more than the price
   }
   incmax() {
     if (this.maxspeed < 8 && this.weapon.speed > this.maxspeed) this.maxspeed++;

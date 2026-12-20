@@ -3,7 +3,7 @@
 // visible area (see view.js) to the whole canvas. UI anchors to view.l/r/t/b (inside safe areas).
 import { W, H, DEG, FONT, SMALL_FONT, BIG_FONT, SCALE, clamp01, half } from "./config.js";
 import { img, tinted } from "./assets.js";
-import { G, offerOpen, overButtons, scoreTabs, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, menuButtons, savedProgress } from "./game.js";
+import { G, overButtons, scoreTabs, buttons, UPGRADE_NAMES, COST, MUTE_BUTTON, FULLSCREEN_BUTTON, menuButtons, savedProgress } from "./game.js";
 import { isMuted, getVolume } from "./audio.js";
 import { touch, STICK_RADIUS, isTouchUI } from "./touch.js";
 import { view } from "./view.js";
@@ -11,7 +11,6 @@ import { FX } from "./fx.js";
 import { canFullscreen, isFullscreen } from "./fullscreen.js";
 import * as rfx from "./render_fx.js";
 import { comboMultiplier } from "./entities.js";
-import { cardInfo } from "./cards.js";
 import { enabled as onlineEnabled, boards, playerName } from "./online.js";
 import { ACHIEVEMENTS } from "./goals.js";
 import { themeFor } from "./themes.js";
@@ -95,8 +94,8 @@ function backdrop() {
 // One short row of labelled controls instead of a paragraph.
 function controlsStrip() {
   const cells = isTouchUI()
-    ? [["DRIVE", "left stick"], ["AIM + FIRE", "right stick"], ["UPGRADES", "pick between levels"]]
-    : [["DRIVE", "WASD / arrows"], ["FIRE", "Space"], ["AIM", "Q E  or  N M"], ["UPGRADE CARDS", "1  2  3"], ["PAUSE", "P / Esc"]];
+    ? [["DRIVE", "left stick"], ["AIM + FIRE", "right stick"], ["UPGRADES", "tap the buttons"]]
+    : [["DRIVE", "WASD / arrows"], ["FIRE", "Space"], ["AIM", "Q E  or  N M"], ["UPGRADES", "1  2  3"], ["PAUSE", "P / Esc"]];
   const w = 1000, x0 = W / 2 - w / 2, cw = w / cells.length, y = 590;
   roundRect(x0 - 10, y - 12, w + 20, 72, 14, "rgba(0,0,0,0.5)", "rgba(255,255,255,0.15)");
   cells.forEach(([k, v], i) => {
@@ -600,7 +599,7 @@ function drawHud() {
     for (let j = 0; j < 8; j++) roundRect(x + 100 + j * 22, yy + 4, 18, 11, 3, j < lv ? col : "rgba(255,255,255,0.14)");
   });
   if (!isTouchUI()) {
-    text("Drive: ARROWS/WASD   Fire: SPACE   Turret: N/M   Pause: P or ESC   Mute: X", W / 2, view.b - 28, "rgba(255,255,255,0.85)", { align: "center" });
+    text("Drive: ARROWS/WASD   Fire: SPACE   Turret: N/M   Upgrade: 1/2/3   Pause: P or ESC   Mute: X", W / 2, view.b - 28, "rgba(255,255,255,0.85)", { align: "center" });
   }
 }
 
@@ -632,7 +631,7 @@ function drawOverlay() {
     const pulse = 0.65 + 0.35 * Math.sin(now / 90);
     text("BOSS INCOMING!", W / 2, 150, "#ff3030", { font: `bold 64px ${FONT}`, align: "center", alpha: pulse * clamp01((G.bossAlert - now) / 500), stroke: "rgba(40,0,0,0.8)" });
   }
-  if (G.rest > 0 && !G.offer) {
+  if (G.rest > 0) {
     const a = clamp01((G.rest - now) / 2500);
     // Same gold, bold, outlined style as the HUD level label and the LEVEL COMPLETE banner.
     const { number, lvl: next } = levelShown();
@@ -651,76 +650,6 @@ function drawOverlay() {
   if (G.currentpickup) centred(img[G.currentpickup], W / 2, H / 2, 0.5, 1.8 * ((G.crateduration - now) / 5000) - 0.4);
 }
 
-// ---------------------------------------------------------------- upgrade cards
-const CARD_COLOURS = { kinetic: "#ff9a3c", power: "#ff5a5a", tactics: "#5aa8ff", repair: "#6fd16f", shield: "#7fd6ff", speed: "#ffd040", splash: "#c88cff" };
-
-// Dimmed field and the heading above the cards offered after a level.
-function drawOffer() {
-  if (!offerOpen() || G.paused) return;
-  ctx.fillStyle = "rgba(0,0,12,0.6)";
-  ctx.fillRect(view.x0, view.y0, view.w, view.h);
-  text("CHOOSE AN UPGRADE", W / 2, 118, "#ffd040", { font: `bold 56px ${FONT}`, align: "center", stroke: "rgba(60,30,0,0.9)" });
-  text(`You have ${G.player.points} points`, W / 2, 178, "#ffe08a", { font: `24px ${FONT}`, align: "center" });
-  const anyAffordable = G.offer.ids.some((id) => cardInfo(id, G.player, G.hutches).affordable);
-  if (!anyAffordable) text("Nothing affordable yet: carrying on...", W / 2, 560, "rgba(255,255,255,0.8)", { font: `22px ${FONT}`, align: "center" });
-}
-
-// A big round key badge in a card's corner: the number to press (or tap the card).
-function drawKeyBadge(x, y, label, col) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(x, y, 26, 0, Math.PI * 2);
-  ctx.fillStyle = col;
-  ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = "white";
-  ctx.stroke();
-  ctx.restore();
-  text(label, x, y - 20, "#14141e", { font: `bold 34px ${FONT}`, align: "center", shadow: false });
-}
-
-function drawCardButton(b, p) {
-  const o = G.offer;
-  if (b.action === "offerskip") {
-    roundRect(b.x, b.y, b.w, b.h, 14, "rgba(20,24,40,0.9)", "rgba(255,255,255,0.6)");
-    text(b.label, b.x + b.w / 2 + 14, b.y + 11, "white", { font: `24px ${FONT}`, align: "center" });
-    drawKeyBadge(b.x + 32, b.y + b.h / 2, "4", "#dfe8ff");
-    return;
-  }
-  const i = Number(b.action.slice(4));
-  const c = cardInfo(b.id, p, G.hutches);
-  const col = CARD_COLOURS[b.id];
-  const picked = o.picked && o.picked.i === i;
-  const other = o.picked && !picked; // another card was chosen: fade this one
-  const denied = o.denied && o.denied.i === i && G.now - o.denied.at < 400;
-  const pulse = c.affordable && !o.picked ? 0.5 + 0.5 * Math.sin(G.now / 260 + i) : 0; // affordable cards breathe gently
-  ctx.save();
-  ctx.globalAlpha = other ? 0.25 : c.affordable || picked ? 1 : 0.5;
-  if (picked) { // chosen: lift and glow
-    const k = 1 + 0.06 * Math.sin(Math.min(1, (G.now - o.picked.at) / 150) * Math.PI);
-    ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
-    ctx.scale(k, k);
-    ctx.translate(-(b.x + b.w / 2), -(b.y + b.h / 2));
-    ctx.shadowColor = col;
-    ctx.shadowBlur = 40;
-  }
-  roundRect(b.x, b.y, b.w, b.h, 18, denied ? "rgba(90,20,20,0.95)" : picked ? "rgba(40,44,70,0.98)" : "rgba(18,20,34,0.95)", denied ? "#ff5050" : picked ? "white" : c.affordable ? col : "rgba(255,255,255,0.35)");
-  if (pulse) { ctx.globalAlpha = 0.25 * pulse; roundRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8, 22, null, col); ctx.globalAlpha = 1; }
-  ctx.fillStyle = col;
-  ctx.globalAlpha *= 0.9;
-  ctx.fillRect(b.x + 14, b.y + 62, b.w - 28, 4);
-  ctx.globalAlpha = other ? 0.25 : c.affordable || picked ? 1 : 0.5;
-  text(c.name, b.x + b.w / 2 + 14, b.y + 16, col, { font: `bold 38px ${FONT}`, align: "center", stroke: "rgba(0,0,0,0.6)" });
-  const stack = b.id === "speed" || b.id === "splash"; // stackable perks show how many you own
-  const lvl = c.level == null ? "" : stack ? (c.level > 1 ? `OWNED x${c.level - 1}` : "") : `LEVEL ${c.level} → ${c.level + 1}`;
-  if (lvl && !picked) text(lvl, b.x + b.w / 2, b.y + 76, "#dfe8ff", { font: `20px ${FONT}`, align: "center", shadow: false });
-  c.desc.split("\n").forEach((l, k) => text(l, b.x + b.w / 2, b.y + 112 + k * 28, "white", { font: `21px ${FONT}`, align: "center", shadow: false }));
-  if (picked) text("GOT IT!", b.x + b.w / 2, b.y + b.h - 50, "#8cf08c", { font: `bold 34px ${FONT}`, align: "center" });
-  else text(denied ? "NOT ENOUGH POINTS" : c.affordable ? `${c.cost} PTS` : `NEED ${c.cost} PTS`, b.x + b.w / 2, b.y + b.h - 50, denied ? "#ff7070" : c.affordable ? "#8cf08c" : "#ff7070", { font: `bold 26px ${FONT}`, align: "center" });
-  ctx.restore();
-  if (!other) drawKeyBadge(b.x + 34, b.y + 34, b.key, c.affordable || picked ? col : "#8a8fa0");
-}
-
 // ---------------------------------------------------------------- on-screen controls
 function drawButtons() {
   const p = G.player;
@@ -733,10 +662,23 @@ function drawButtons() {
       roundRect(b.x, b.y, b.w, b.h, 14, main ? "rgba(255,140,30,0.88)" : "rgba(20,24,40,0.85)", "white");
       text(b.label, b.x + b.w / 2, b.y + (b.key ? 8 : 10), "white", { font: `${b.label.length === 1 ? 34 : 26}px ${FONT}`, align: "center" });
       if (b.key && !isTouchUI()) text(`press ${b.key}`, b.x + b.w / 2, b.y + 36, "rgba(255,255,255,0.7)", { font: `14px ${FONT}`, align: "center", shadow: false });
-    } else if (b.offer) {
-      drawCardButton(b, p);
+    } else if (b.action.startsWith("upgrade")) {
+      const i = Number(b.action.slice(7));
+      const lv = p.weapon.levels()[i];
+      const ok = p.canUpgrade(i);
+      const label = lv >= 8 ? `${UPGRADE_NAMES[i]}  MAX` : `${UPGRADE_NAMES[i]} ${lv + 1}  (${COST[lv]} pts)`;
+      ctx.save();
+      ctx.globalAlpha = ok ? 1 : 0.45;
+      roundRect(b.x, b.y, b.w, b.h, 12, ok ? "rgba(255,140,30,0.85)" : "rgba(0,0,0,0.5)", "white");
+      text(label, b.x + b.w / 2, b.y + 15, "white", { font: `22px ${FONT}`, align: "center" });
+      if (ok && !isTouchUI()) drawKeyHint(b, i + 1);
+      ctx.restore();
     }
   }
+}
+
+function drawKeyHint(b, n) { // the number key that buys this upgrade
+  text(String(n), b.x + b.w - 20, b.y + 15, "#ffe060", { font: `bold 22px ${FONT}`, align: "center", shadow: false });
 }
 
 function iconButton(b, draw) {
@@ -837,7 +779,6 @@ export function render(splash) {
     drawCombo();
     drawOverlay();
     drawLevelClear();
-    drawOffer();
     drawBossIntro();
     if (isTouchUI() && !G.paused) {
       drawStick(touch.move, { x: view.l + 170, y: view.b - 150, label: "DRIVE" });

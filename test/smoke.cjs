@@ -126,14 +126,11 @@ const server = http.createServer((req, res) => {
     if (!boss || !boss.alert) fail(`no boss on level 5: ${JSON.stringify(boss)}`);
     await page.waitForTimeout(150); // let the renderer draw the boss and its health bar
 
-    // Upgrade cards: clearing a level offers some; a number key buys one (charging its price).
-    await s(() => { const { G, tick } = window.__zc; G.egen.killAll(); G.hutches.forEach((h) => { h.alive = true; h.lives = 4; }); G.currentlevel = 2; G.levels[2].kills = G.levels[2].maxenemy; G.player.points = 45; G.rest = -1; tick(200); });
-    const offer = await s(() => { const { G } = window.__zc; if (G.offer) G.offer.ids = ["kinetic", "power", "tactics"]; return G.offer && G.offer.ids.length; });
-    if (offer !== 3) fail(`no card offer after clearing a level: ${offer}`);
+    // Upgrades work mid-level, as in the original: a number key buys one (charging its price).
+    await s(() => { const { G } = window.__zc; G.player.points = 45; });
     await tap("Digit2");
-    await s(() => window.__zc.tick(40)); // the chosen card flashes for a moment, then the offer closes
-    const bought = await s(() => { const { G } = window.__zc; return { offer: G.offer, points: G.player.points, power: G.player.weapon.level_power }; });
-    if (bought.offer || bought.points !== 35 || bought.power !== 2) fail(`card purchase wrong: ${JSON.stringify(bought)}`);
+    const bought = await s(() => { const { G } = window.__zc; return { points: G.player.points, power: G.player.weapon.level_power }; });
+    if (bought.points !== 35 || bought.power !== 2) fail(`upgrade purchase wrong: ${JSON.stringify(bought)}`);
     await page.waitForTimeout(100);
 
     // Shared leaderboard against a stub server: game over asks for a name and posts the run.
