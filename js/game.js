@@ -295,7 +295,7 @@ export function buttons() {
   if (G.screen === "scores") {
     const names = scoreTabs(), tw = 200, tg = 10, x0 = W / 2 - (names.length * tw + (names.length - 1) * tg) / 2;
     const tabs = names.map((t, i) => ({ action: `tab_${t}`, tab: t, x: x0 + i * (tw + tg), y: 120, w: tw, h: 44 }));
-    if (G.scoresTab === "global") tabs.push({ action: "changename", x: view.l + 20, y: view.b - 68, w: 300, h: 48 });
+    if (G.scoresTab === "global") tabs.push({ action: "changename", x: view.l + 20, y: view.t + 20, w: 300, h: 48 });
     return [...top, ...tabs, { action: "menu", label: "BACK", key: "Esc", x: W / 2 - 130, y: view.b - 96, w: 260, h: 56 }];
   }
   if (G.screen === "over") return [...top, ...overButtons()];
