@@ -247,7 +247,8 @@ export const scoreTabs = () => (onlineEnabled() ? ["local", "global"] : ["local"
 
 function openScores() {
   G.screen = "scores";
-  setTab("local");
+  G.scoresTab = "local"; // the fallback when the leaderboard is not set up
+  setTab("global"); // the shared board comes first
 }
 
 function setTab(tab) {
@@ -278,9 +279,9 @@ export function menuButtons() {
   if (savedProgress()) items.push({ action: "continue", label: "CONTINUE", key: "Enter" });
   items.push({ action: "new", label: "NEW GAME", key: savedProgress() ? "N" : "Enter" });
   items.push({ action: "scores", label: "HIGH SCORES", key: "H" });
-  const k = view.w < W ? 1.7 : 1; // portrait phone: the view is narrower than the world, so bigger buttons
+  const k = view.w < W ? 1.45 : 1; // portrait phone: the view is narrower than the world, so bigger buttons
   const w = 380 * (k > 1 ? 1.4 : 1), h = 56 * k, gap = 12 * k;
-  return items.map((it, i) => ({ ...it, x: W / 2 - w / 2, y: 310 + i * (h + gap), w, h }));
+  return items.map((it, i) => ({ ...it, x: W / 2 - w / 2, y: (k > 1 ? 262 : 310) + i * (h + gap), w, h }));
 }
 
 export function buttons() {
