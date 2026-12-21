@@ -79,6 +79,23 @@ function drawBlood() {
 // Between levels a wall of fog rolls across the field from right to left, hiding nearly everything as it
 // passes: it is thickest over the whole screen at the moment the theme changes (5000 ms after the clear).
 const FOG_PASS = { start: 2000, peak: 5000, end: 7400 }; // ms after the level was cleared
+// The fog picture with its left and right edges faded out, so stacked wisps show no vertical seams.
+let softFog = null;
+function softFogImage() {
+  if (softFog) return softFog;
+  const base = tinted(img.fog, 0.88, 0.9, 0.94);
+  const c = document.createElement("canvas");
+  c.width = base.width; c.height = base.height;
+  const x = c.getContext("2d");
+  x.drawImage(base, 0, 0);
+  const g = x.createLinearGradient(0, 0, c.width, 0);
+  for (let i = 0; i <= 12; i++) { const t = i / 12, e = Math.min(t, 1 - t) / 0.3, v = Math.min(1, e); g.addColorStop(t, `rgba(0,0,0,${v * v * (3 - 2 * v)})`); }
+  x.globalCompositeOperation = "destination-in";
+  x.fillStyle = g;
+  x.fillRect(0, 0, c.width, c.height);
+  return (softFog = c);
+}
+
 function drawFogPass() {
   if (G.screen !== "game" || G.currentlevel < 0) return;
   const age = G.now - G.clearAt;
@@ -97,7 +114,7 @@ function drawFogPass() {
   ctx.save();
   ctx.fillStyle = g;
   ctx.fillRect(view.x0, view.y0, view.w, view.h);
-  const fog = tinted(img.fog, 0.88, 0.9, 0.94); // wisps riding the front and the body of the wall
+  const fog = softFogImage(); // wisps riding the front and the body of the wall
   for (const off of [-0.85, -0.45, 0, 0.45, 0.85]) {
     ctx.globalAlpha = (off === 0 ? 0.6 : 0.5) * fade;
     centred(fog, x + off * w, H / 2 + 40 * Math.sin(G.now / 700 + off * 5), 7);
