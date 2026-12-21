@@ -13,12 +13,13 @@ export const board = { state: "idle", rows: [], at: 0 };
 
 export function loadBoard(force = false) {
   if (!enabled() || board.state === "loading") return;
-  if (!force && board.state === "ok" && Date.now() - board.at < 60_000) return;
+  const age = Date.now() - board.at;
+  if (!force && ((board.state === "ok" && age < 60_000) || (board.state === "error" && age < 15_000))) return; // a failed fetch waits 15 s
   board.state = "loading";
   fetch(`${apiUrl()}/scores?limit=20`)
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
     .then((rows) => { board.rows = Array.isArray(rows) ? rows : []; board.state = "ok"; board.at = Date.now(); })
-    .catch(() => { board.state = "error"; });
+    .catch(() => { board.state = "error"; board.at = Date.now(); });
 }
 
 export const playerName = () => load("name", "");
