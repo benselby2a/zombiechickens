@@ -816,7 +816,7 @@ export function render(splash) {
   ctx.imageSmoothingQuality = "high";
   backdrop();
   if (splash) {
-    if (img.t_zombiechickens) centred(img.t_zombiechickens, W / 2, 250, 1.8);
+    if (img.t_zombiechickens) centred(img.t_zombiechickens, W / 2, 250, view.w < W ? 1.45 : 1.8);
     text(splash, W / 2, 430, "white", { font: `36px ${FONT}`, align: "center" });
     return;
   }
