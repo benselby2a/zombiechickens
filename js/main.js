@@ -8,7 +8,7 @@ import { loadImage, loadAllImages } from "./assets.js";
 import { loadEffects, loadMusic, playCue, playMusic, resumeAudio, suspendAudio } from "./audio.js";
 import { ignoreHeldKeys, setOnAnyKey, beginFrame, endFrame } from "./input.js";
 import { initTouch, setHitButton, setOnFirstPointer } from "./touch.js";
-import { G, update, hitButton, startGame, layoutButtons, beginIntro, pauseIfPlaying } from "./game.js";
+import { G, update, hitButton, startGame, layoutButtons, beginIntro, pauseIfPlaying, backToMenu } from "./game.js";
 import { initRender, render } from "./render.js";
 
 const canvas = document.getElementById("game");
@@ -73,8 +73,18 @@ function step() {
 let last = performance.now();
 let acc = 0;
 let idle = 0;
+// Phones can open the menus in portrait, but the game itself needs landscape: cover it and keep it paused.
+const rotateEl = document.getElementById("rotate");
+const coarse = window.matchMedia("(pointer: coarse)");
+document.getElementById("rotate-menu").addEventListener("click", () => backToMenu());
+function syncRotate() {
+  const need = started && G.screen === "game" && coarse.matches && window.innerHeight > window.innerWidth;
+  if (need) pauseIfPlaying();
+  rotateEl.classList.toggle("on", need);
+}
 let ticks = 0;
 function frame(t) {
+  syncRotate();
   acc += Math.min(250, t - last);
   last = t;
   for (; acc >= STEP; acc -= STEP) if (started) step();

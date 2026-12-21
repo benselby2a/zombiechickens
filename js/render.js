@@ -136,6 +136,7 @@ function controlsStrip() {
 
 // A big menu-style button (main = the orange default choice).
 function drawChoice(b, main, label, size = 28) {
+  if (b.h > 60) size *= 1.4; // the bigger portrait menu buttons
   roundRect(b.x, b.y, b.w, b.h, 14, main ? "rgba(255,140,30,0.92)" : "rgba(16,16,26,0.94)", main ? "white" : "rgba(255,255,255,0.45)");
   const mid = b.y + b.h / 2 + 1; // text is centred vertically in every button
   text(label, b.x + b.w / 2, mid, "white", { font: `${size}px ${FONT}`, align: "center", baseline: "middle" });
@@ -175,7 +176,7 @@ function drawTopScoreToast() {
 }
 
 function drawMenu() {
-  const pulse = 1.8 * (1 + 0.02 * Math.sin(G.now / 400));
+  const pulse = (view.w < W ? 1.45 : 1.8) * (1 + 0.02 * Math.sin(G.now / 400));
   drawTitle(W / 2, 120, pulse, 1, Infinity, true);
   if (G.best.score > 0) text(`BEST  ${G.best.score}  ·  LEVEL ${G.best.level}`, W / 2, 262, "#ffe0a0", { align: "center", font: `24px ${FONT}` });
   const saved = savedProgress();

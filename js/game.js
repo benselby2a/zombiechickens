@@ -278,7 +278,8 @@ export function menuButtons() {
   if (savedProgress()) items.push({ action: "continue", label: "CONTINUE", key: "Enter" });
   items.push({ action: "new", label: "NEW GAME", key: savedProgress() ? "N" : "Enter" });
   items.push({ action: "scores", label: "HIGH SCORES", key: "H" });
-  const w = 380, h = 56, gap = 12;
+  const k = view.w < W ? 1.7 : 1; // portrait phone: the view is narrower than the world, so bigger buttons
+  const w = 380 * (k > 1 ? 1.4 : 1), h = 56 * k, gap = 12 * k;
   return items.map((it, i) => ({ ...it, x: W / 2 - w / 2, y: 310 + i * (h + gap), w, h }));
 }
 

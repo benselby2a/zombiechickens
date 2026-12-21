@@ -10,8 +10,11 @@ export const view = {
 };
 
 const MAX_PIXELS = 2.2e6; // keeps big screens fast: the canvas is rendered at a lower resolution
+// Portrait (menus only on phones, the game needs landscape): zoom in so the menu is a usable size.
+// Only the middle PORTRAIT_SPAN world units across are visible, the world is centred.
+export const PORTRAIT_SPAN = 960;
 export function computeView(cssW, cssH, dpr = 1, safe = {}) {
-  const scale = Math.min(cssW / W, cssH / H);
+  const scale = cssH > cssW ? cssW / PORTRAIT_SPAN : Math.min(cssW / W, cssH / H);
   const w = cssW / scale;
   const h = cssH / scale;
   const x0 = (W - w) / 2;

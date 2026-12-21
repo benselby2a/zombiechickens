@@ -53,14 +53,16 @@
     text-align: center;
     padding: 20px;
   }
-  @media (orientation: portrait) and (pointer: coarse) {
-    #rotate { display: flex; }
+  #rotate.on { display: flex; flex-direction: column; gap: 24px; }
+  #rotate button {
+    font: inherit; font-size: 22px; color: #fff; background: #1a1a28; border: 2px solid #888;
+    border-radius: 12px; padding: 12px 28px;
   }
 </style>
 </head>
 <body>
 <canvas id="game" width="1280" height="720" tabindex="0"></canvas>
-<div id="rotate">Turn your device sideways to play Zombie Chickens</div>
+<div id="rotate"><div>Turn your device sideways to play Zombie Chickens</div><button id="rotate-menu">BACK TO MENU</button></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
